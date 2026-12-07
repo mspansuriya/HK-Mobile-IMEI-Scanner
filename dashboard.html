@@ -150,7 +150,30 @@ const supabaseClient = window.supabase.createClient(
 );
 
 async function checkLogin() {
-  
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error || !data.session) {
+    window.location.replace("erp.html");
+    return;
+  }
+
+  const { data: userData, error: userError } =
+    await supabaseClient
+      .from("users")
+      .select("role, is_active")
+      .eq("auth_user_id", data.session.user.id)
+      .single();
+
+  if (userError || !userData || !userData.is_active ||
+      userData.role !== "OWNER") {
+    await supabaseClient.auth.signOut();
+    window.location.replace("erp.html");
+    return;
+  }
+
+  document.body.style.visibility = "visible";
+}
+
 document.body.style.visibility = "hidden";
 checkLogin();
 </script>
