@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HK Mobile ERP Dashboard</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f7f6;color:#183b36}
@@ -36,19 +37,26 @@ th{color:#71847e}
 .tag{background:#e3f4ec;color:#18714f;padding:5px 8px;border-radius:20px}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){
-.layout{display:block}.sidebar{width:100%;padding:15px}
-.nav{display:flex;overflow-x:auto;gap:5px}.nav a{white-space:nowrap}
-.main{padding:16px}.grid{grid-template-columns:1fr}
+.layout{display:block}
+.sidebar{width:100%;padding:15px}
+.nav{display:flex;overflow-x:auto;gap:5px}
+.nav a{white-space:nowrap}
+.main{padding:16px}
+.grid{grid-template-columns:1fr}
 .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .actions{grid-template-columns:repeat(2,1fr)}
 }
 </style>
 </head>
-<body>
+
+<body style="visibility:hidden">
+
 <div class="layout">
+
 <aside class="sidebar">
 <div class="logo">HK MOBILE</div>
 <div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div>
+
 <div class="nav">
 <a class="active" href="dashboard.html">▦ Dashboard</a>
 <a href="#">Purchase</a>
@@ -63,32 +71,54 @@ th{color:#71847e}
 <a href="#">Settings</a>
 </div>
 </aside>
+
 <main class="main">
+
 <div class="top">
 <div>
 <h1>Owner Dashboard</h1>
 <div class="muted">Welcome to HK Mobile ERP</div>
 </div>
+
 <select id="branch">
-<option>All Branches</option>
-<option>HK Mobile</option>
-<option>ADIS Mobile</option>
-<option>Niyam Mobile</option>
+<option value="ALL">All Branches</option>
+<option value="HK">HK Mobile</option>
+<option value="ADIS">ADIS Mobile</option>
+<option value="NIYAM">Niyam Mobile</option>
 </select>
 </div>
 
 <div class="cards">
-<div class="card"><small>Today's Sales</small><div class="number">₹ 0</div></div>
-<div class="card"><small>Today's Purchase</small><div class="number">₹ 0</div></div>
+
 <div class="card">
-  <small>Total Stock</small>
-  <div class="number" id="totalStock">Loading...</div>
+<small>Today's Sales</small>
+<div class="number">₹ 0</div>
 </div>
-<div class="card"><small>Today's Profit</small><div class="number">₹ 0</div></div>
-<div class="card"><small>This Month Profit</small><div class="number">₹ 0</div></div>
+
+<div class="card">
+<small>Today's Purchase</small>
+<div class="number">₹ 0</div>
+</div>
+
+<div class="card">
+<small>Total Stock</small>
+<div class="number" id="totalStock">Loading...</div>
+</div>
+
+<div class="card">
+<small>Today's Profit</small>
+<div class="number">₹ 0</div>
+</div>
+
+<div class="card">
+<small>This Month Profit</small>
+<div class="number">₹ 0</div>
+</div>
+
 </div>
 
 <div class="grid">
+
 <section class="panel">
 <h3>Sales & Purchase Trend</h3>
 <p class="muted">Last 7 Days — Live report will be connected later</p>
@@ -98,13 +128,15 @@ th{color:#71847e}
 <div class="bar"><span style="width:35%"></span></div>
 <div class="bar"><span style="width:85%"></span></div>
 </section>
+
 <section class="panel">
 <h3>Stock Summary</h3>
-<p>Available Stock: <b>0</b></p>
-<p>Sold: <b>0</b></p>
-<p>Pending Transfer: <b>0</b></p>
-<p class="muted">Actual stock will appear after database connection.</p>
+<p>Available Stock: <b id="availableStock">0</b></p>
+<p>Sold: <b id="soldStock">0</b></p>
+<p>Pending Transfer: <b id="pendingStock">0</b></p>
+<p class="muted">Stock data from Supabase</p>
 </section>
+
 </div>
 
 <section class="panel">
@@ -122,26 +154,44 @@ th{color:#71847e}
 <section class="panel">
 <h3>Recent Transactions</h3>
 <table>
-<thead><tr><th>Date</th><th>Details</th><th>Branch</th><th>Amount</th><th>Status</th></tr></thead>
-<tbody><tr><td colspan="5">No transactions to display</td></tr></tbody>
+<thead>
+<tr>
+<th>Date</th>
+<th>Details</th>
+<th>Branch</th>
+<th>Amount</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr><td colspan="5">No transactions to display</td></tr>
+</tbody>
 </table>
 </section>
 
 <section class="panel">
 <h3>Branch Wise Stock</h3>
 <table>
-<thead><tr><th>Branch</th><th>Available Stock</th><th>Status</th></tr></thead>
-<tbody>
-<tr><td>HK Mobile</td><td>0</td><td><span class="tag">Active</span></td></tr>
-<tr><td>ADIS Mobile</td><td>0</td><td><span class="tag">Active</span></td></tr>
-<tr><td>Niyam Mobile</td><td>0</td><td><span class="tag">Active</span></td></tr>
+<thead>
+<tr>
+<th>Branch</th>
+<th>Available Stock</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody id="branchStock">
+<tr><td colspan="3">Loading...</td></tr>
 </tbody>
-  
+</table>
+</section>
+
+</main>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
-
 const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
 
 const supabaseClient = window.supabase.createClient(
@@ -149,12 +199,15 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+let allStockData = [];
+let allBranches = [];
+
 async function checkLogin() {
   const { data, error } = await supabaseClient.auth.getSession();
 
   if (error || !data.session) {
     window.location.replace("erp.html");
-    return;
+    return false;
   }
 
   const { data: userData, error: userError } =
@@ -168,14 +221,114 @@ async function checkLogin() {
       userData.role !== "OWNER") {
     await supabaseClient.auth.signOut();
     window.location.replace("erp.html");
+    return false;
+  }
+
+  return true;
+}
+
+async function loadStock() {
+  const stockElement = document.getElementById("totalStock");
+
+  stockElement.textContent = "Loading...";
+
+  const { data, error } = await supabaseClient
+    .from("inventory_units")
+    .select("branch_id,status");
+
+  if (error) {
+    console.error("Stock Error:", error);
+    stockElement.textContent = "Error";
+    document.getElementById("availableStock").textContent = "Error";
     return;
   }
 
-  document.body.style.visibility = "visible";
+  allStockData = data || [];
+
+  renderStock();
 }
 
-document.body.style.visibility = "hidden";
-checkLogin();
+async function loadBranches() {
+  const { data, error } = await supabaseClient
+    .from("branches")
+    .select("id,code,name")
+    .eq("is_active", true);
+
+  if (error) {
+    console.error("Branch Error:", error);
+    return;
+  }
+
+  allBranches = data || [];
+  renderStock();
+}
+
+function renderStock() {
+  const selectedBranch = document.getElementById("branch").value;
+
+  const selectedBranchData = selectedBranch === "ALL"
+    ? allStockData
+    : allStockData.filter(item => {
+        const branch = allBranches.find(b => b.id === item.branch_id);
+        return branch && branch.code === selectedBranch;
+      });
+
+  const available = selectedBranchData.filter(
+    item => item.status === "IN_STOCK"
+  ).length;
+
+  const sold = selectedBranchData.filter(
+    item => item.status === "SOLD"
+  ).length;
+
+  const pending = selectedBranchData.filter(
+    item => item.status === "TRANSFERRED"
+  ).length;
+
+  document.getElementById("totalStock").textContent = available;
+  document.getElementById("availableStock").textContent = available;
+  document.getElementById("soldStock").textContent = sold;
+  document.getElementById("pendingStock").textContent = pending;
+
+  const rows = allBranches.map(branch => {
+    const count = allStockData.filter(item =>
+      item.branch_id === branch.id &&
+      item.status === "IN_STOCK"
+    ).length;
+
+    return `
+      <tr>
+        <td>${branch.name}</td>
+        <td>${count}</td>
+        <td><span class="tag">Active</span></td>
+      </tr>
+    `;
+  }).join("");
+
+  document.getElementById("branchStock").innerHTML =
+    rows || '<tr><td colspan="3">No branches found</td></tr>';
+}
+
+document.getElementById("branch").addEventListener(
+  "change",
+  renderStock
+);
+
+async function startDashboard() {
+  const loggedIn = await checkLogin();
+
+  if (!loggedIn) return;
+
+  document.body.style.visibility = "visible";
+
+  await Promise.all([
+    loadStock(),
+    loadBranches()
+  ]);
+}
+
+startDashboard();
 </script>
+
 </body>
 </html>
