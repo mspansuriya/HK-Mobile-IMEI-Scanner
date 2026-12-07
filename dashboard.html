@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HK Mobile ERP Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f7f6;color:#183b36}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#073f38;color:white;padding:24px 16px}
+.logo{font-size:25px;font-weight:bold;color:#e8c66a;margin-bottom:5px}
+.sub{font-size:11px;color:#d6e5df;margin-bottom:30px}
+.nav a{display:block;padding:13px 14px;margin:5px 0;border-radius:9px;color:#e4efeb;text-decoration:none;font-size:14px}
+.nav a.active,.nav a:hover{background:#17675a;color:#f3d47c}
+.main{flex:1;padding:25px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+h1{margin:0;font-size:25px}
+.muted{color:#71847e;font-size:13px;margin-top:7px}
+select{padding:11px;border:1px solid #d7e2de;border-radius:8px;background:white}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:14px;margin:25px 0}
+.card{background:white;padding:18px;border-radius:13px;box-shadow:0 3px 14px #183b360c}
+.card small{color:#71847e}
+.number{font-size:23px;font-weight:bold;margin-top:12px;color:#0a5146}
+.panel{background:white;border-radius:13px;padding:20px;margin-bottom:18px;box-shadow:0 3px 14px #183b360c}
+.panel h3{margin:0 0 17px}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.bar{height:13px;background:#e7efec;border-radius:20px;margin:13px 0;overflow:hidden}
+.bar span{display:block;height:100%;background:#16816d;border-radius:20px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.action{background:#edf5f2;padding:15px 8px;text-align:center;border-radius:9px;font-size:13px;color:#14584d}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf1ef}
+th{color:#71847e}
+.tag{background:#e3f4ec;color:#18714f;padding:5px 8px;border-radius:20px}
+@media(max-width:1050px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){
+.layout{display:block}.sidebar{width:100%;padding:15px}
+.nav{display:flex;overflow-x:auto;gap:5px}.nav a{white-space:nowrap}
+.main{padding:16px}.grid{grid-template-columns:1fr}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.actions{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">HK MOBILE</div>
+<div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div>
+<div class="nav">
+<a class="active" href="dashboard.html">▦ Dashboard</a>
+<a href="#">Purchase</a>
+<a href="#">Stock Management</a>
+<a href="#">Sales / Billing</a>
+<a href="#">Exchange</a>
+<a href="#">Branch Transfer</a>
+<a href="#">Repair / Service</a>
+<a href="#">Party / Supplier</a>
+<a href="#">Reports & Profit</a>
+<a href="#">Staff & Access</a>
+<a href="#">Settings</a>
+</div>
+</aside>
+<main class="main">
+<div class="top">
+<div>
+<h1>Owner Dashboard</h1>
+<div class="muted">Welcome to HK Mobile ERP</div>
+</div>
+<select id="branch">
+<option>All Branches</option>
+<option>HK Mobile</option>
+<option>ADIS Mobile</option>
+<option>Niyam Mobile</option>
+</select>
+</div>
+
+<div class="cards">
+<div class="card"><small>Today's Sales</small><div class="number">₹ 0</div></div>
+<div class="card"><small>Today's Purchase</small><div class="number">₹ 0</div></div>
+<div class="card"><small>Total Stock</small><div class="number">0</div></div>
+<div class="card"><small>Today's Profit</small><div class="number">₹ 0</div></div>
+<div class="card"><small>This Month Profit</small><div class="number">₹ 0</div></div>
+</div>
+
+<div class="grid">
+<section class="panel">
+<h3>Sales & Purchase Trend</h3>
+<p class="muted">Last 7 Days — Live report will be connected later</p>
+<div class="bar"><span style="width:75%"></span></div>
+<div class="bar"><span style="width:48%"></span></div>
+<div class="bar"><span style="width:65%"></span></div>
+<div class="bar"><span style="width:35%"></span></div>
+<div class="bar"><span style="width:85%"></span></div>
+</section>
+<section class="panel">
+<h3>Stock Summary</h3>
+<p>Available Stock: <b>0</b></p>
+<p>Sold: <b>0</b></p>
+<p>Pending Transfer: <b>0</b></p>
+<p class="muted">Actual stock will appear after database connection.</p>
+</section>
+</div>
+
+<section class="panel">
+<h3>Quick Actions</h3>
+<div class="actions">
+<div class="action">＋ New Purchase</div>
+<div class="action">▣ Sales Billing</div>
+<div class="action">▦ IMEI Scanner</div>
+<div class="action">▤ Stock List</div>
+<div class="action">⇄ Exchange Entry</div>
+<div class="action">⇢ Branch Transfer</div>
+</div>
+</section>
+
+<section class="panel">
+<h3>Recent Transactions</h3>
+<table>
+<thead><tr><th>Date</th><th>Details</th><th>Branch</th><th>Amount</th><th>Status</th></tr></thead>
+<tbody><tr><td colspan="5">No transactions to display</td></tr></tbody>
+</table>
+</section>
+
+<section class="panel">
+<h3>Branch Wise Stock</h3>
+<table>
+<thead><tr><th>Branch</th><th>Available Stock</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>HK Mobile</td><td>0</td><td><span class="tag">Active</span></td></tr>
+<tr><td>ADIS Mobile</td><td>0</td><td><span class="tag">Active</span></td></tr>
+<tr><td>Niyam Mobile</td><td>0</td><td><span class="tag">Active</span></td></tr>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</body>
+</html>
