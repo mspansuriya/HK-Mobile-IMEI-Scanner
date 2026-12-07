@@ -7,127 +7,169 @@
 <title>HK Mobile IMEI Scanner</title>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background: #f1f4f9;
-  margin: 0;
-  padding: 20px;
-}
-.container {
-  max-width: 520px;
-  margin: auto;
-  background: white;
-  padding: 24px;
-  border-radius: 20px;
-  text-align: center;
-}
-h1 { color: #19375f; }
-select, button {
-  width: 100%;
-  padding: 16px;
-  margin: 10px 0;
-  font-size: 17px;
-  border-radius: 10px;
-}
-button {
-  background: #19375f;
-  color: white;
-  border: 0;
-  font-weight: bold;
-}
-#reader { width: 100%; margin-top: 15px; }
-#result {
-  padding: 14px;
-  background: #eef2f7;
-  margin-top: 15px;
-  overflow-wrap: anywhere;
-  font-size: 17px;
-}
+body{font-family:Arial;background:#f1f4f9;margin:0;padding:20px}
+.container{max-width:520px;margin:auto;background:white;padding:24px;border-radius:20px;text-align:center}
+h1{color:#19375f}
+select,input,button{width:100%;box-sizing:border-box;padding:15px;margin:9px 0;font-size:17px;border-radius:10px}
+button{background:#19375f;color:white;border:0;font-weight:bold}
+#reader{width:100%;margin-top:15px}
+#result{padding:14px;background:#eef2f7;margin-top:15px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>HK MOBILE</h1>
-  <h2>IMEI Barcode Scanner</h2>
+<h1>HK MOBILE</h1>
+<h2>IMEI 1 Scanner</h2>
 
-  <label>Select Branch</label>
-
+<label>Select Branch</label>
 <select id="branch">
-  <option value="HK Mobile">HK Mobile</option>
-  <option value="ADIS Mobile">ADIS Mobile</option>
-  <option value="Niyam Mobile">Niyam Mobile</option>
+<option value="HK Mobile">HK Mobile</option>
+<option value="ADIS Mobile">ADIS Mobile</option>
+<option value="Niyam Mobile">Niyam Mobile</option>
 </select>
 
+<label>Purchase Register Row Number</label>
+<input id="row" type="number" min="2" placeholder="Example: 2">
 
-  <button onclick="startScanner()">START CAMERA SCANNER</button>
-  <button onclick="stopScanner()">STOP CAMERA</button>
-  <button onclick="resetScanner()">SCAN NEXT PHONE</button>
+<button onclick="startScanner()">START CAMERA SCANNER</button>
+<button onclick="stopScanner()">STOP CAMERA</button>
+<button onclick="resetScanner()">SCAN NEXT PHONE</button>
 
-  <div id="reader"></div>
-  <div id="result">Scanner Ready</div>
+<div id="reader"></div>
+<div id="result">Scanner Ready</div>
 </div>
 
 <script>
+// અહીં તમારો deployed Apps Script Web App URL નાખો
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyW8MpxrNI63jXKiKccIinednLiblADcUuPdQ0YIfH9HVAJUiZ6jFMIrs3Ad26NBMwF/exec";
+
 let scanner = null;
 let running = false;
 let lastCode = "";
+let requestPending = false;
 
-async function startScanner() {
-  if (running) return;
-
-  try {
-    scanner = new Html5Qrcode("reader");
-
-    await scanner.start(
-      { facingMode: "environment" },
-      {
-        fps: 10,
-        qrbox: { width: 280, height: 150 },
-        formatsToSupport: [
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.CODE_39,
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.QR_CODE
-        ]
-      },
-      (decodedText) => {
-        const match = decodedText.match(/\d{15}/);
-        if (!match || match[0] === lastCode) return;
-
-        lastCode = match[0];
-        document.getElementById("result").innerHTML =
-          "IMEI: " + match[0] +
-          "<br>Branch: " +
-          document.getElementById("branch").value;
-      },
-      () => {}
-    );
-
-    running = true;
-    document.getElementById("result").innerText =
-      "Camera Started - Scan IMEI";
-  } catch (error) {
-    document.getElementById("result").innerText =
-      "Camera Error: " + error;
-  }
+function show(message){
+ document.getElementById("result").textContent = message;
 }
 
-async function stopScanner() {
-  if (!scanner || !running) return;
+function hkScannerCallback(data){
+ requestPending = false;
 
-  await scanner.stop();
-  scanner.clear();
-  running = false;
-  scanner = null;
-
-  document.getElementById("result").innerText =
-    "Camera Stopped";
+ if(data && data.ok && !data.duplicate){
+   show("SUCCESS! IMEI 1 SAVED\nIMEI: "+lastCode+
+   "\nBranch: "+document.getElementById("branch").value+
+   "\nPurchase Row: "+document.getElementById("row").value);
+ }else{
+   lastCode = "";
+   show("SAVE ERROR: "+(data.message || data.error || "Unknown error"));
+ }
 }
 
-function resetScanner() {
-  lastCode = "";
-  document.getElementById("result").innerText =
-    "Ready for Next Phone";
+function saveImei(imei){
+ const branch = document.getElementById("branch").value;
+ const row = document.getElementById("row").value;
+
+ if(!row || Number(row)<2){
+   show("Enter a valid Purchase Register row number.");
+   lastCode = "";
+   return;
+ }
+
+ if(requestPending) return;
+ requestPending = true;
+ lastCode = imei;
+
+ show("Saving IMEI to Google Sheet...");
+
+ const params = new URLSearchParams({
+   action:"assign",
+   imei:imei,
+   field:"IMEI 1",
+   branch:branch,
+   row:row,
+   callback:"hkScannerCallback"
+ });
+
+ const script = document.createElement("script");
+ script.src = WEB_APP_URL+"?"+params.toString()+"&t="+Date.now();
+
+ script.onerror = function(){
+   requestPending = false;
+   lastCode = "";
+   show("API connection failed. Check Web App URL.");
+   script.remove();
+ };
+
+ script.onload = function(){
+   script.remove();
+ };
+
+ document.body.appendChild(script);
+
+ setTimeout(function(){
+   if(requestPending){
+     requestPending = false;
+     lastCode = "";
+     show("Response timeout. Check Google Sheet before retrying.");
+     script.remove();
+   }
+ },20000);
+}
+
+async function startScanner(){
+ if(running) return;
+
+ if(WEB_APP_URL.indexOf("/exec")===-1){
+   show("Please enter the correct Apps Script Web App URL.");
+   return;
+ }
+
+ try{
+   scanner = new Html5Qrcode("reader");
+
+   await scanner.start(
+     {facingMode:"environment"},
+     {
+       fps:10,
+       qrbox:{width:280,height:150},
+       formatsToSupport:[
+         Html5QrcodeSupportedFormats.CODE_128,
+         Html5QrcodeSupportedFormats.CODE_39,
+         Html5QrcodeSupportedFormats.EAN_13,
+         Html5QrcodeSupportedFormats.QR_CODE
+       ]
+     },
+     function(decodedText){
+       const match = decodedText.match(/\d{15}/);
+       if(!match || match[0]===lastCode || requestPending) return;
+       saveImei(match[0]);
+     },
+     function(){}
+   );
+
+   running=true;
+   show("Camera Started - Scan IMEI 1");
+ }catch(error){
+   show("Camera Error: "+error);
+ }
+}
+
+async function stopScanner(){
+ if(!scanner || !running) return;
+ await scanner.stop();
+ scanner.clear();
+ scanner=null;
+ running=false;
+ show("Camera Stopped");
+}
+
+function resetScanner(){
+ if(requestPending){
+   show("Please wait for current save to finish.");
+   return;
+ }
+ lastCode="";
+ show("Ready for Next Phone");
 }
 </script>
 </body>
