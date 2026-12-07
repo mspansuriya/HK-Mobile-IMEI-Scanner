@@ -51,5 +51,39 @@ button{
 <button type="button" onclick="login()">LOGIN</button>
   <div class="note">Secure Multi-Branch Management System</div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function login() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+
+  if (!email || !password) {
+    alert("Email અને Password દાખલ કરો");
+    return;
+  }
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    alert("Login Error: " + error.message);
+    return;
+  }
+
+  alert("HK Mobile ERP Login Successful!");
+}
+</script>
 </body>
 </html>
