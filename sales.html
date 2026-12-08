@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,452 +5,222 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HK Mobile - Sales Billing</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#f3f6f8;font-family:Arial;color:#172b3a}
-.container{max-width:850px;margin:auto;background:white;padding:22px;border-radius:14px}
-h2{color:#087e78;margin-top:0}
-h3{border-bottom:1px solid #ddd;padding-bottom:8px;margin-top:24px}
-label{display:block;font-weight:bold;margin:12px 0 5px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ccd5dc;border-radius:7px;font-size:15px}
-button{background:#087e78;color:white;border:0;padding:14px;border-radius:8px;font-size:16px;font-weight:bold;width:100%;margin-top:18px}
-button:disabled{opacity:.5}
+body{margin:0;padding:18px;background:#f3f6f8;font-family:Roboto,Arial,sans-serif;color:#172b3a}
+.container{max-width:900px;margin:auto;background:#fff;padding:22px;border-radius:14px;box-shadow:0 5px 25px #102b3a0b}
+h2{color:#087e78;margin:0 0 6px}
+h3{border-bottom:1px solid #e4e9ed;padding-bottom:8px;margin-top:25px;color:#234}
+.subtitle,.muted{color:#71808c;font-size:13px}
+label{display:block;font-weight:600;margin:12px 0 5px;font-size:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd5dc;border-radius:7px;font-size:15px;background:white;color:#172b3a}
+button{background:#087e78;color:#fff;border:0;padding:13px 16px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
 .result{background:#edf7f6;padding:14px;border-radius:8px;margin-top:15px}
-#message{padding:12px;margin-top:15px;border-radius:7px;display:none;white-space:pre-wrap}
-@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.message{padding:12px;margin-top:15px;border-radius:7px;display:none;white-space:pre-wrap}
+.success{background:#d9f5e5;color:#126b3a}
+.error{background:#ffe4e4;color:#a32222}
+.warranty-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.period{background:#edf2f4;color:#234;border:1px solid #d6e0e5;padding:11px 4px}
+.period.active{background:#087e78;color:white;border-color:#087e78}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1;min-width:180px}
+.secondary{background:#34495e}
+.whatsapp{background:#168b50}
+.checkboxline{display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:13px;color:#455}
+.checkboxline input{width:auto;margin-top:2px}
+#invoiceTemplate{position:fixed;left:-10000px;top:0;width:760px;background:#fff;color:#263b38;padding:34px;font-family:'Noto Sans Gujarati',Roboto,Arial,sans-serif}
+.inv-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #087e78;padding-bottom:16px}
+.inv-brand{font-size:28px;font-weight:700;color:#087e78}
+.inv-guj{font-size:20px;font-weight:700}
+.inv-tag{font-size:10px;letter-spacing:1px;color:#62756f}
+.inv-title{font-size:23px;font-weight:700;color:#087e78;text-align:right}
+.inv-meta{font-size:12px;text-align:right;line-height:1.8}
+.inv-section{margin-top:18px}
+.inv-label{font-size:11px;color:#60716c;font-weight:700;text-transform:uppercase;margin-bottom:5px}
+.inv-box{border:1px solid #d9e4e0;border-radius:6px;padding:12px;font-size:12px;line-height:1.8}
+.inv-table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}
+.inv-table th{background:#087e78;color:white;padding:10px;text-align:left}
+.inv-table td{padding:9px;border-bottom:1px solid #e2e9e6}
+.inv-totals{width:300px;margin:14px 0 0 auto;font-size:12px}
+.inv-totals td{padding:6px}
+.inv-grand{font-size:17px;font-weight:700;color:#087e78;border-top:2px solid #087e78}
+.inv-warranty{background:#eff7f5;border-left:4px solid #087e78;padding:12px;margin-top:16px;font-size:12px;line-height:1.8}
+.inv-footer{margin-top:24px;border-top:1px solid #d9e4e0;padding-top:12px;font-size:10px;color:#62756f;display:flex;justify-content:space-between}
+@media(max-width:600px){
+ body{padding:8px}
+ .container{padding:15px}
+ .grid{grid-template-columns:1fr}
+ .warranty-grid{grid-template-columns:repeat(3,1fr)}
+ .actions{display:grid}
+ .full{grid-column:auto}
+}
 </style>
 </head>
 <body>
 <div class="container">
-
 <h2>HK Mobile — Sales Billing</h2>
-<div id="message"></div>
+<div class="subtitle">Premium Phones • Premium Service</div>
+<div id="message" class="message"></div>
 
 <h3>1. Branch & Mobile Details</h3>
-
 <label>Branch</label>
-<select id="branch">
-<option value="">Select Branch</option>
-</select>
-
+<select id="branch"><option value="">Select Branch</option></select>
 <label>Available Mobile / IMEI</label>
-<select id="mobile">
-<option value="">Select Mobile</option>
-</select>
-
+<select id="mobile"><option value="">Select Mobile</option></select>
 <div class="grid">
-<div>
-<label>IMEI 1</label>
-<input id="imei" readonly>
+ <div><label>IMEI 1</label><input id="imei" readonly></div>
+ <div><label>IMEI 2</label><input id="imei2" readonly></div>
 </div>
-<div>
-<label>IMEI 2</label>
-<input id="imei2" readonly>
-</div>
-</div>
-
 <label>Model / Color</label>
 <input id="model" readonly>
 
 <h3>2. Customer Details</h3>
-
 <label>Customer Name *</label>
-<input id="customer">
-
-<label>Customer Mobile *</label>
-<input id="phone" inputmode="numeric" maxlength="10">
+<input id="customer" maxlength="100" placeholder="Customer full name">
+<label>Customer Mobile / WhatsApp *</label>
+<input id="phone" inputmode="numeric" maxlength="15" placeholder="10 digit mobile number">
 
 <h3>3. Exchange Mobile (Optional)</h3>
-
 <label>Exchange Mobile?</label>
 <select id="hasExchange">
-<option value="NO">No Exchange</option>
-<option value="YES">Yes, Exchange</option>
+ <option value="NO">No Exchange</option>
+ <option value="YES">Yes, Exchange</option>
 </select>
-
 <div id="exchangeFields" style="display:none">
+ <div class="grid">
+  <div><label>Old Mobile Brand</label><input id="exBrand"></div>
+  <div><label>Old Mobile Model *</label><input id="exModel"></div>
+  <div><label>Variant / Storage</label><input id="exVariant"></div>
+  <div><label>Old Mobile Color</label><input id="exColor"></div>
+  <div><label>Old Mobile IMEI 1</label><input id="exImei" maxlength="15" inputmode="numeric"></div>
+  <div><label>Old Mobile IMEI 2</label><input id="exImei2" maxlength="15" inputmode="numeric"></div>
+  <div><label>Exchange Value (₹)</label><input id="exchangeValue" type="number" min="0" value="0"></div>
+  <div><label>Condition</label>
+   <select id="exCondition">
+    <option value="">Select</option><option>Excellent</option>
+    <option>Good</option><option>Average</option><option>Damaged</option>
+   </select>
+  </div>
+ </div>
+ <label>Display Condition</label><input id="exDisplay" placeholder="Working / Damaged">
+ <label>Battery Condition</label><input id="exBattery" placeholder="Good / Weak">
+ <label>Exchange Notes</label><textarea id="exNotes"></textarea>
+ <div class="result">Exchange Status: <b>QUARANTINE</b><br>QC Approval પહેલાં વેચાણ માટે ઉપલબ્ધ નહીં.</div>
+</div>
 
+<h3>4. Warranty Details</h3>
 <div class="grid">
-<div>
-<label>Old Mobile Brand</label>
-<input id="exBrand">
+ <div>
+  <label>Warranty Type</label>
+  <select id="warrantyType">
+   <option value="NONE">No Warranty</option>
+   <option value="COMPANY">Company Warranty</option>
+   <option value="SELLER">Seller Warranty</option>
+  </select>
+ </div>
+ <div><label>Warranty Start Date</label><input id="warrantyStart" type="date" readonly></div>
 </div>
-<div>
-<label>Old Mobile Model *</label>
-<input id="exModel">
-</div>
-<div>
-<label>Variant / Storage</label>
-<input id="exVariant">
-</div>
-<div>
-<label>Old Mobile Color</label>
-<input id="exColor">
-</div>
-<div>
-<label>Old Mobile IMEI 1</label>
-<input id="exImei" maxlength="15" inputmode="numeric">
-</div>
-<div>
-<label>Old Mobile IMEI 2</label>
-<input id="exImei2" maxlength="15" inputmode="numeric">
-</div>
-<div>
-<label>Exchange Value (₹)</label>
-<input id="exchangeValue" type="number" min="0" value="0">
-</div>
-<div>
-<label>Condition</label>
-<select id="exCondition">
-<option value="">Select</option>
-<option>Excellent</option>
-<option>Good</option>
-<option>Average</option>
-<option>Damaged</option>
-</select>
-</div>
-</div>
-
-<label>Display Condition</label>
-<input id="exDisplay" placeholder="Working / Damaged">
-
-<label>Battery Condition</label>
-<input id="exBattery" placeholder="Good / Weak">
-
-<label>Exchange Notes</label>
-<textarea id="exNotes"></textarea>
-
-<div class="result">
-Exchange Status: <b>QUARANTINE</b><br>
-QC Approval પહેલાં વેચાણ માટે ઉપલબ્ધ નહીં.
-</div>
-</div>
-
-<h3>4. Billing Details</h3>
-
 <div class="grid">
-<div>
-<label>Selling Price (₹)</label>
-<input id="price" type="number" min="0" value="0">
+ <div>
+  <label>Warranty Unit</label>
+  <select id="warrantyUnit">
+   <option value="DAY">Day</option>
+   <option value="MONTH" selected>Month</option>
+  </select>
+ </div>
+ <div>
+  <label>Warranty Period</label>
+  <input id="warrantyValue" type="number" min="1" max="12" step="1" value="1" placeholder="Enter days or months">
+ </div>
 </div>
-<div>
-<label>Discount (₹)</label>
-<input id="discount" type="number" min="0" value="0">
-</div>
-<div>
-<label>Paid Amount (₹)</label>
-<input id="paid" type="number" min="0" value="0">
-</div>
-<div>
-<label>Payment Method</label>
-<select id="method">
-<option value="CASH">Cash</option>
-<option value="UPI">UPI</option>
-<option value="CARD">Card</option>
-<option value="BANK">Bank</option>
-<option value="OTHER">Other</option>
-</select>
-</div>
-</div>
+<div class="result">Day પસંદ કરો તો 1–365 દિવસ. Month પસંદ કરો તો મહત્તમ 12 મહિના.</div>
+<div class="result" id="warrantyPreview">No Warranty selected.</div>
 
+<h3>5. Billing & Payment Details</h3>
+<div class="grid">
+ <div><label>Selling Price (₹)</label><input id="price" type="number" min="0" step="0.01" value="0"></div>
+ <div><label>Discount (₹)</label><input id="discount" type="number" min="0" step="0.01" value="0"></div>
+ <div><label>Paid Amount (₹)</label><input id="paid" type="number" min="0" step="0.01" value="0"></div>
+ <div>
+  <label>Payment Method</label>
+  <select id="method">
+   <option value="CASH">Cash</option><option value="UPI">UPI</option>
+   <option value="CARD">Card</option><option value="BANK">Bank</option>
+   <option value="OTHER">Other</option>
+  </select>
+ </div>
+</div>
 <div class="result">
-<p>Mobile Price: ₹<b id="showPrice">0.00</b></p>
-<p>Discount: ₹<b id="showDiscount">0.00</b></p>
-<p>Exchange Value: ₹<b id="showExchange">0.00</b></p>
-<h3>Final Payable: ₹<span id="total">0.00</span></h3>
-<p>Balance Due: ₹<b id="balance">0.00</b></p>
+ <p>Mobile Price: ₹<b id="showPrice">0.00</b></p>
+ <p>Discount: ₹<b id="showDiscount">0.00</b></p>
+ <p>Exchange Value: ₹<b id="showExchange">0.00</b></p>
+ <h3>Final Payable: ₹<span id="total">0.00</span></h3>
+ <p>Balance Due: ₹<b id="balance">0.00</b></p>
+</div>
+<button id="save" type="button">SAVE SALES BILL</button>
+
+<div id="afterSave" class="result" style="display:none">
+ <b id="savedBillTitle">Sales Bill Saved</b>
+ <div class="muted" id="savedBillInfo"></div>
+ <label class="checkboxline">
+  <input type="checkbox" id="waConsent">
+  <span>Customer has agreed to receive the invoice on WhatsApp.</span>
+ </label>
+ <div class="actions">
+  <button id="downloadPdf" type="button" class="secondary">Download PDF Bill</button>
+  <button id="sendWhatsapp" type="button" class="whatsapp">Send PDF on WhatsApp</button>
+ </div>
+ <div id="waMessage" class="message"></div>
+</div>
 </div>
 
-<button id="save" onclick="saveSale()">SAVE SALES BILL</button>
-
+<div id="invoiceTemplate">
+ <div class="inv-head">
+  <div>
+   <div class="inv-brand">HK MOBILE</div>
+   <div class="inv-guj">હરિકૃષ્ણ મોબાઇલ</div>
+   <div class="inv-tag">PREMIUM PHONES • PREMIUM SERVICE</div>
+  </div>
+  <div>
+   <div class="inv-title">SALES INVOICE</div>
+   <div class="inv-meta">Invoice No: <b id="pdfBillNo">—</b><br>Date: <b id="pdfDate">—</b><br>Branch: <b id="pdfBranch">—</b></div>
+  </div>
+ </div>
+ <div class="inv-section">
+  <div class="inv-label">Bill To / ગ્રાહક વિગતો</div>
+  <div class="inv-box">Customer: <b id="pdfCustomer">—</b><br>Mobile: <b id="pdfPhone">—</b></div>
+ </div>
+ <table class="inv-table">
+  <thead><tr><th>Product Description</th><th>IMEI 1</th><th>IMEI 2</th><th>Color</th><th>Amount (₹)</th></tr></thead>
+  <tbody><tr>
+   <td id="pdfModel">—</td><td id="pdfImei">—</td><td id="pdfImei2">—</td>
+   <td id="pdfColor">—</td><td id="pdfPrice">0.00</td>
+  </tr></tbody>
+ </table>
+ <table class="inv-totals">
+  <tr><td>Mobile Price</td><td align="right" id="pdfSubtotal">₹0.00</td></tr>
+  <tr><td>Discount</td><td align="right" id="pdfDiscount">₹0.00</td></tr>
+  <tr><td>Exchange Value</td><td align="right" id="pdfExchange">₹0.00</td></tr>
+  <tr class="inv-grand"><td>Final Payable</td><td align="right" id="pdfTotal">₹0.00</td></tr>
+  <tr><td>Paid</td><td align="right" id="pdfPaid">₹0.00</td></tr>
+  <tr><td>Balance Due</td><td align="right" id="pdfBalance">₹0.00</td></tr>
+ </table>
+ <div class="inv-warranty">
+  <b>Warranty Details</b><br>
+  Type: <span id="pdfWarrantyType">—</span><br>
+  Period: <span id="pdfWarrantyPeriod">—</span><br>
+  Start Date: <span id="pdfWarrantyStart">—</span><br>
+  Expiry Date: <span id="pdfWarrantyExpiry">—</span>
+ </div>
+ <div class="inv-footer">
+  <span>Thank you for shopping with HK Mobile.</span>
+  <span>Premium Phones • Premium Service</span>
+ </div>
 </div>
-
-<script>
-const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
-const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
-
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-
-let authUser = null;
-let profile = null;
-let stock = [];
-
-const $ = id => document.getElementById(id);
-const num = id => Number($(id).value || 0);
-
-function message(text,success=false){
-  $("message").style.display="block";
-  $("message").style.background=success?"#d9f5e5":"#ffe4e4";
-  $("message").style.color=success?"#126b3a":"#a32222";
-  $("message").textContent=text;
-}
-
-async function start(){
-  const {data:{session},error} = await db.auth.getSession();
-
-  if(error || !session){
-    message("Login required. Please login first.");
-    $("save").disabled=true;
-    return;
-  }
-
-  authUser=session.user;
-
-  const {data:user,error:userError}=await db
-    .from("users")
-    .select("id,role,is_active,auth_user_id")
-    .eq("auth_user_id",authUser.id)
-    .single();
-
-  if(userError || !user || !user.is_active || user.role!=="OWNER"){
-    message("Owner access required.");
-    $("save").disabled=true;
-    return;
-  }
-
-  profile=user;
-
-  const {data:branches,error:branchError}=await db
-    .from("branches")
-    .select("id,code,name")
-    .eq("is_active",true);
-
-  if(branchError){
-    message("Branch Error: "+branchError.message);
-    return;
-  }
-
-  $("branch").innerHTML='<option value="">Select Branch</option>';
-
-  (branches||[])
-    .filter(b=>["HK","ADIS"].includes(b.code))
-    .forEach(b=>{
-      $("branch").add(new Option(b.name,b.id));
-    });
-
-  message("Login successful. Select Branch.",true);
-}
-
-async function loadStock(){
-  $("mobile").innerHTML='<option value="">Loading Stock...</option>';
-
-  const branchId=$("branch").value;
-
-  if(!branchId){
-    $("mobile").innerHTML='<option value="">Select Mobile</option>';
-    return;
-  }
-
-  const {data,error}=await db
-    .from("inventory_units")
-    .select("id,branch_id,imei1,imei2,serial_number,color,purchase_cost,status,product_model_id")
-    .eq("branch_id",branchId)
-    .eq("status","IN_STOCK");
-
-  if(error){
-    message("Stock Error: "+error.message);
-    return;
-  }
-
-  stock=data||[];
-  $("mobile").innerHTML='<option value="">Select Mobile</option>';
-
-  stock.forEach(item=>{
-    const label=[
-      item.imei1,
-      item.imei2,
-      item.serial_number,
-      item.color
-    ].filter(Boolean).join(" | ");
-
-    $("mobile").add(new Option(label,item.id));
-  });
-}
-
-function selectedMobile(){
-  return stock.find(x=>x.id===$("mobile").value);
-}
-
-function updateMobile(){
-  const m=selectedMobile();
-
-  $("imei").value=m?.imei1||"";
-  $("imei2").value=m?.imei2||"";
-
-  $("model").value=m
-    ? "Product Model ID: "+(m.product_model_id||"Not linked")+
-      " | Color: "+(m.color||"")
-    :"";
-}
-
-function calculate(){
-  const price=num("price");
-  const discount=num("discount");
-  const exchange=$("hasExchange").value==="YES"
-    ?num("exchangeValue"):0;
-
-  const total=price-discount-exchange;
-  const paid=num("paid");
-
-  $("showPrice").textContent=price.toFixed(2);
-  $("showDiscount").textContent=discount.toFixed(2);
-  $("showExchange").textContent=exchange.toFixed(2);
-  $("total").textContent=total.toFixed(2);
-  $("balance").textContent=Math.max(0,total-paid).toFixed(2);
-}
-
-$("branch").addEventListener("change",loadStock);
-$("mobile").addEventListener("change",updateMobile);
-
-$("hasExchange").addEventListener("change",()=>{
-  $("exchangeFields").style.display=
-    $("hasExchange").value==="YES"?"block":"none";
-  calculate();
-});
-
-["price","discount","paid","exchangeValue"].forEach(id=>{
-  $(id).addEventListener("input",calculate);
-});
-
-async function saveSale(){
-  const btn=$("save");
-
-  if(btn.disabled)return;
-
-  const branchId=$("branch").value;
-  const mobile=selectedMobile();
-  const customer=$("customer").value.trim();
-  const phone=$("phone").value.trim();
-
-  const price=num("price");
-  const discount=num("discount");
-  const paid=num("paid");
-
-  const exchange=$("hasExchange").value==="YES";
-  const exchangeValue=exchange?num("exchangeValue"):0;
-
-  const total=price-discount-exchangeValue;
-
-  if(!branchId || !mobile){
-    message("Branch અને Mobile પસંદ કરો.");
-    return;
-  }
-
-  if(!customer || !/^[0-9]{10}$/.test(phone)){
-    message("Customer Name અને 10 digit Mobile Number જરૂરી છે.");
-    return;
-  }
-
-  if(price<=0 || discount<0 || exchangeValue<0 ||
-     paid<0 || total<0 || paid>total){
-    message("Price, Discount, Exchange અને Paid Amount તપાસો.");
-    return;
-  }
-
-  let exchangeData=null;
-
-  if(exchange){
-    const oldImei=$("exImei").value.trim();
-    const oldImei2=$("exImei2").value.trim();
-
-    if(!$("exModel").value.trim()){
-      message("Exchange Model જરૂરી છે.");
-      return;
-    }
-
-    if(!oldImei && !oldImei2){
-      message("Exchange નો ઓછામાં ઓછો એક IMEI જરૂરી છે.");
-      return;
-    }
-
-    if((oldImei && !/^[0-9]{15}$/.test(oldImei)) ||
-       (oldImei2 && !/^[0-9]{15}$/.test(oldImei2))){
-      message("Exchange IMEI 15 digits હોવો જોઈએ.");
-      return;
-    }
-
-    if(exchangeValue<=0){
-      message("Exchange Value શૂન્યથી વધુ હોવી જોઈએ.");
-      return;
-    }
-
-    exchangeData={
-      brand:$("exBrand").value.trim(),
-      model_name:$("exModel").value.trim(),
-      variant:$("exVariant").value.trim(),
-      imei1:oldImei,
-      imei2:oldImei2,
-      color:$("exColor").value.trim(),
-      condition:$("exCondition").value,
-      display_condition:$("exDisplay").value.trim(),
-      battery_condition:$("exBattery").value.trim(),
-      notes:$("exNotes").value.trim()
-    };
-  }
-
-  const confirmed=confirm(
-    "Confirm Sales Bill?\n"+
-    "Customer: "+customer+
-    "\nFinal Payable: ₹"+total.toFixed(2)+
-    "\nPaid: ₹"+paid.toFixed(2)+
-    (exchange?"\nExchange: ₹"+exchangeValue.toFixed(2):"")
-  );
-
-  if(!confirmed)return;
-
-  btn.disabled=true;
-  btn.textContent="SAVING...";
-
-  try{
-    const {data,error}=await db.rpc("create_sales_bill",{
-      p_branch_id:branchId,
-      p_inventory_unit_id:mobile.id,
-      p_customer_name:customer,
-      p_customer_phone:phone,
-      p_price:price,
-      p_discount:discount,
-      p_exchange_value:exchangeValue,
-      p_paid:paid,
-      p_method:$("method").value,
-      p_exchange:exchangeData
-    });
-
-    if(error)throw error;
-
-    if(!data || !data.success){
-      throw new Error("Sales function did not confirm success.");
-    }
-
-    message(
-      "SALES BILL SAVED SUCCESSFULLY\n"+
-      "Bill No: "+data.bill_no+
-      "\nFinal Payable: ₹"+Number(data.total).toFixed(2)+
-      "\nPaid: ₹"+Number(data.paid).toFixed(2)+
-      "\nBalance: ₹"+Number(data.balance).toFixed(2)+
-      (exchange?"\nExchange Status: QUARANTINE":"")+
-      "\nNew Mobile Status: SOLD",
-      true
-    );
-
-    await loadStock();
-
-    $("mobile").value="";
-    updateMobile();
-
-  }catch(error){
-    message("SALES BILL FAILED:\n"+(error.message||String(error))+
-      "\nPlease check database before retrying.");
-  }finally{
-    btn.disabled=false;
-    btn.textContent="SAVE SALES BILL";
-  }
-}
-
-start();
-</script>
-</body>
-</html>
