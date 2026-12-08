@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK Mobile ERP - Settings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f6;color:#183b36;font-family:Arial,sans-serif}
+.layout{display:flex;min-height:100vh}.sidebar{width:225px;background:#073f38;color:#fff;padding:20px 14px;flex-shrink:0}
+.logo{font-size:23px;font-weight:bold;color:#e8c66a}.sub{font-size:11px;color:#d6e5df;margin:7px 0 22px}
+.nav a{display:block;padding:11px;margin:5px 0;color:#e4efeb;text-decoration:none;border-radius:8px;font-size:14px}.nav a.active,.nav a:hover{background:#17675a;color:#f3d47c}
+.main{flex:1;padding:24px;min-width:0}h1{margin:0;font-size:25px}.muted{font-size:13px;color:#71847e;margin-top:7px}
+.panel,.card{background:white;padding:18px;border-radius:12px;margin:17px 0;box-shadow:0 3px 14px #183b360c}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+label{display:block;font-size:12px;font-weight:bold;margin-bottom:6px}input,select{padding:11px;border:1px solid #d7e2de;border-radius:8px;background:#fff;min-width:0}
+.field{flex:1;min-width:130px}button{padding:11px 15px;border:0;border-radius:8px;background:#0b6555;color:#fff;font-weight:bold;cursor:pointer}
+button.secondary{background:#eaf2ef;color:#14584d}button:disabled{opacity:.5;cursor:not-allowed}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:500px;font-size:13px}th,td{padding:11px 8px;text-align:left;border-bottom:1px solid #edf1ef}th{color:#71847e}
+.status{padding:12px;background:#edf5f2;border-radius:8px;font-size:13px;margin-top:14px}.tag{font-size:11px;padding:4px 7px;border-radius:20px;background:#eaf2ef}
+.note{font-size:12px;color:#71847e;line-height:1.5}.danger{color:#b42318}
+@media(max-width:800px){.layout{display:block}.sidebar{width:100%;padding:13px}.nav{display:flex;overflow-x:auto;gap:3px}.nav a{white-space:nowrap}.main{padding:14px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body style="visibility:hidden">
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">HK MOBILE</div><div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div>
+<div class="nav">
+<a href="dashboard.html">▦ Dashboard</a><a href="purchase.html">＋ Purchase</a><a href="stock.html">▤ Stock</a>
+<a href="sales.html">▣ Sales / Billing</a><a href="return.html">↩ Returns</a><a href="exchange.html">⇄ Exchange</a>
+<a href="payments.html">₹ Payments</a><a href="reports_profit_new.html">▤ Reports & Profit</a>
+<a class="active" href="settings_new.html">⚙ Settings</a>
+</div></aside>
+<main class="main">
+<h1>ERP Settings</h1><div class="muted">Owner-only configuration • Master data and operating rules</div>
+<div class="grid">
+<section class="panel">
+<h3>Business / Branch Configuration</h3><div class="note">Current active branches are loaded directly from the existing branches table. This page does not create, rename, deactivate or delete branches.</div>
+<div class="tablewrap"><table><thead><tr><th>Branch Code</th><th>Branch Name</th><th>Status</th></tr></thead><tbody id="branchBody"><tr><td colspan="3">Loading...</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+<h3>Login & Access</h3><p><b>Settings access:</b> Owner only</p><p><b>Staff access setup:</b> Same access for staff, as previously selected.</p>
+<p class="note">User roles, login accounts and branch access are not changed from this page. RLS and existing security policies remain enabled.</p>
+</section>
+</div>
+<section class="panel">
+<h3>Product Model Master</h3><div class="note">Add a phone brand/model/variant for use in Purchase and Stock dropdowns. Existing models are not removed. New entries are saved to the existing product_models table.</div>
+<div class="row" style="margin:15px 0">
+<div class="field"><label>Brand *</label><input id="brand" placeholder="Apple / Samsung / vivo"></div>
+<div class="field"><label>Model Name *</label><input id="model" placeholder="iPhone 16 Pro"></div>
+<div class="field"><label>Variant</label><input id="variant" placeholder="256GB / 512GB"></div>
+<div class="field"><label>Category</label><select id="category"><option value="MOBILE">Mobile</option><option value="TABLET">Tablet</option><option value="WATCH">Watch</option><option value="ACCESSORY">Accessory</option></select></div>
+<button id="addBtn" onclick="addModel()">Add Model</button>
+</div>
+<div class="row" style="margin-bottom:12px"><div class="field"><label>Search Model</label><input id="searchModel" placeholder="Search brand or model..." oninput="renderModels()"></div><span class="tag" id="modelCount">0 models</span></div>
+<div class="tablewrap"><table><thead><tr><th>Brand</th><th>Model</th><th>Variant</th><th>Category</th><th>Status</th></tr></thead><tbody id="modelBody"><tr><td colspan="5">Loading...</td></tr></tbody></table></div>
+</section>
+<div class="grid">
+<section class="panel"><h3>IMEI & Scanner Rules</h3>
+<p>IMEI 1: Unique identifier</p><p>IMEI 2: Secondary identifier</p><p>Scanner: Mobile camera scanner</p>
+<p class="note">Duplicate IMEI checks and existing scanner setup are preserved. These rules are informational here; no scanner settings are changed.</p>
+</section>
+<section class="panel"><h3>Payment & Invoice Defaults</h3>
+<p><b>Payment methods:</b> Cash, UPI, Card, Bank, Other</p>
+<p><b>Invoice / PDF:</b> Existing billing and PDF download workflow remains unchanged.</p>
+<p class="note">This first Settings version does not alter bill numbering, tax configuration, payment records or invoice templates.</p>
+</section>
+</div>
+<div class="status" id="status">Checking owner login...</div>
+<p class="note">No purchase, sale, payment, stock movement or test transaction is created by this page. Database RLS remains enabled.</p>
+</main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let models=[];
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function msg(t,bad=false){$("status").textContent=t;$("status").className="status"+(bad?" danger":"");}
+async function checkOwner(){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session){location.replace("erp.html");return false;}
+ const {data:u,error:e}=await db.from("users").select("role,is_active").eq("auth_user_id",data.session.user.id).single();
+ if(e||!u||u.role!=="OWNER"||!u.is_active){await db.auth.signOut();location.replace("erp.html");return false;}
+ return true;
+}
+async function loadBranches(){
+ const {data,error}=await db.from("branches").select("code,name,is_active").order("code");
+ if(error)throw error;
+ $("branchBody").innerHTML=(data||[]).map(b=>`<tr><td>${esc(b.code)}</td><td>${esc(b.name)}</td><td>${b.is_active?"Active":"Inactive"}</td></tr>`).join("")||'<tr><td colspan="3">No branches found</td></tr>';
+}
+async function loadModels(){
+ const {data,error}=await db.from("product_models").select("id,brand,model_name,variant,category,is_active").order("brand").order("model_name");
+ if(error)throw error;models=data||[];renderModels();
+}
+function renderModels(){
+ const q=$("searchModel").value.trim().toLowerCase();
+ const rows=models.filter(x=>(x.brand+" "+x.model_name+" "+(x.variant||"")+" "+x.category).toLowerCase().includes(q));
+ $("modelCount").textContent=rows.length+" models";
+ $("modelBody").innerHTML=rows.map(x=>`<tr><td>${esc(x.brand)}</td><td>${esc(x.model_name)}</td><td>${esc(x.variant||"—")}</td><td>${esc(x.category)}</td><td>${x.is_active?"Active":"Inactive"}</td></tr>`).join("")||'<tr><td colspan="5">No models found</td></tr>';
+}
+async function addModel(){
+ const brand=$("brand").value.trim(),model=$("model").value.trim(),variant=$("variant").value.trim(),category=$("category").value;
+ if(!brand||!model){msg("Brand અને Model Name જરૂરી છે.",true);return;}
+ $("addBtn").disabled=true;
+ try{
+  const {error}=await db.from("product_models").insert({brand,model_name:model,variant:variant||null,category,is_active:true});
+  if(error)throw error;
+  $("brand").value="";$("model").value="";$("variant").value="";
+  await loadModels();msg("Product Model successfully added. Existing records were not changed.");
+ }catch(e){msg("Save Error: "+e.message+" (RLS/permission may block this action.)",true);}
+ finally{$("addBtn").disabled=false;}
+}
+async function start(){
+ try{const ok=await checkOwner();if(!ok)return;await Promise.all([loadBranches(),loadModels()]);msg("Settings loaded. No transaction data was changed.");}
+ catch(e){msg("Loading Error: "+e.message,true);}
+ finally{document.body.style.visibility="visible";}
+}
+start();
+</script></body></html>
