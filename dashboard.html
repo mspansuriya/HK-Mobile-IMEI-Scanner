@@ -3,43 +3,42 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HK Mobile ERP Dashboard</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f7f6;color:#183b36}
 .layout{display:flex;min-height:100vh}
 .sidebar{width:245px;background:#073f38;color:white;padding:24px 16px;flex-shrink:0}
-.logo{font-size:25px;font-weight:bold;color:#e8c66a;margin-bottom:5px}
-.sub{font-size:11px;color:#d6e5df;margin-bottom:30px}
+.logo{font-size:25px;font-weight:bold;color:#e8c66a}
+.sub{font-size:11px;color:#d6e5df;margin:5px 0 25px}
 .nav a{display:block;padding:13px 14px;margin:5px 0;border-radius:9px;color:#e4efeb;text-decoration:none;font-size:14px}
 .nav a.active,.nav a:hover{background:#17675a;color:#f3d47c}
 .main{flex:1;padding:25px;min-width:0}
 .top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
 h1{margin:0;font-size:25px}
+h3{margin:0 0 16px}
 .muted{color:#71847e;font-size:13px;margin-top:7px}
 select,button{padding:11px;border:1px solid #d7e2de;border-radius:8px;background:white}
 button{cursor:pointer;color:#14584d}
-button:disabled{opacity:.6;cursor:wait}
-.cards{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:14px;margin:25px 0}
+button:disabled{opacity:.6}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:14px;margin:22px 0}
 .card{background:white;padding:18px;border-radius:13px;box-shadow:0 3px 14px #183b360c}
 .card small{color:#71847e}
-.number{font-size:23px;font-weight:bold;margin-top:12px;color:#0a5146}
+.number{font-size:22px;font-weight:bold;margin-top:12px;color:#0a5146;overflow-wrap:anywhere}
 .panel{background:white;border-radius:13px;padding:20px;margin-bottom:18px;box-shadow:0 3px 14px #183b360c;min-width:0}
-.panel h3{margin:0 0 17px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .action{background:#edf5f2;padding:15px 8px;text-align:center;border-radius:9px;font-size:13px;color:#14584d;text-decoration:none;display:block}
 .action:hover{background:#dceee8}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px;min-width:420px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px}
 th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf1ef}
 th{color:#71847e;white-space:nowrap}
 .tag{background:#e3f4ec;color:#18714f;padding:5px 8px;border-radius:20px}
-.status{background:#edf2f0;color:#52645e;padding:5px 8px;border-radius:20px}
 .refresh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-@media(max-width:1050px){.cards{grid-template-columns:repeat(3,1fr)}}
+.error{color:#b42318}
+@media(max-width:1050px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){
 .layout{display:block}
 .sidebar{width:100%;padding:15px}
@@ -49,189 +48,150 @@ th{color:#71847e;white-space:nowrap}
 .grid{grid-template-columns:1fr}
 .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .actions{grid-template-columns:repeat(2,1fr)}
+.number{font-size:19px}
 }
 </style>
 </head>
 
 <body style="visibility:hidden">
-
 <div class="layout">
 
 <aside class="sidebar">
-<div class="logo">HK MOBILE</div>
-<div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div>
-
-<div class="nav">
-<a class="active" href="dashboard.html">▦ Dashboard</a>
-<a href="purchase.html">＋ Purchase</a>
-<a href="stock.html">▤ Stock Management</a>
-<a href="sales.html">▣ Sales / Billing</a>
-<a href="return.html">↩ Return Management</a>
-<a href="exchange.html">⇄ Exchange</a>
-<a href="#">⇢ Branch Transfer</a>
-<a href="#">🔧 Repair / Service</a>
-<a href="#">Party / Supplier</a>
-<a href="#">Reports & Profit</a>
-<a href="#">Staff & Access</a>
-<a href="#">Settings</a>
-</div>
+  <div class="logo">HK MOBILE</div>
+  <div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div>
+  <div class="nav">
+    <a class="active" href="dashboard.html">▦ Dashboard</a>
+    <a href="purchase.html">＋ Purchase</a>
+    <a href="stock.html">▤ Stock Management</a>
+    <a href="sales.html">▣ Sales / Billing</a>
+    <a href="return.html">↩ Return Management</a>
+    <a href="exchange.html">⇄ Exchange</a>
+    <a href="#">⇢ Branch Transfer</a>
+    <a href="#">🔧 Repair / Service</a>
+    <a href="#">Party / Supplier</a>
+    <a href="#">Reports & Profit</a>
+    <a href="#">Staff & Access</a>
+    <a href="#">Settings</a>
+  </div>
 </aside>
 
 <main class="main">
+  <div class="top">
+    <div>
+      <h1>Owner Dashboard</h1>
+      <div class="muted">HK Mobile ERP — Live Business Overview</div>
+    </div>
+    <div class="refresh">
+      <select id="branch">
+        <option value="ALL">All Branches</option>
+        <option value="HK">HK Mobile</option>
+        <option value="ADIS">ADIS Mobile</option>
+        <option value="NIYAM">Niyam Mobile</option>
+      </select>
+      <button id="refreshBtn" onclick="refreshDashboard()">↻ Refresh</button>
+    </div>
+  </div>
 
-<div class="top">
-<div>
-<h1>Owner Dashboard</h1>
-<div class="muted">Welcome to HK Mobile ERP</div>
-</div>
+  <h3 style="margin-top:25px">Stock Overview</h3>
+  <div class="cards">
+    <div class="card"><small>Total Stock</small><div class="number" id="totalStock">—</div></div>
+    <div class="card"><small>Available Stock</small><div class="number" id="availableStock">—</div></div>
+    <div class="card"><small>Sold Stock</small><div class="number" id="soldStock">—</div></div>
+    <div class="card"><small>Repair Stock</small><div class="number" id="repairStock">—</div></div>
+  </div>
 
-<div class="refresh">
-<select id="branch">
-<option value="ALL">All Branches</option>
-<option value="HK">HK Mobile</option>
-<option value="ADIS">ADIS Mobile</option>
-<option value="NIYAM">Niyam Mobile</option>
-</select>
-<button id="refreshBtn" onclick="refreshDashboard()">↻ Refresh</button>
-</div>
-</div>
+  <div class="grid">
+    <section class="panel">
+      <h3>Today's Business</h3>
+      <p>Today's Sales: <b id="todaySales">—</b></p>
+      <p>Today's Purchase: <b id="todayPurchase">—</b></p>
+      <p>Today's Device Gross Profit: <b id="todayProfit">—</b></p>
+      <p>This Month Device Gross Profit: <b id="monthProfit">—</b></p>
+      <div class="muted" id="profitNote">Loading...</div>
+    </section>
 
-<div class="cards">
+    <section class="panel">
+      <h3>Customer & Supplier Outstanding</h3>
+      <p>Customer Outstanding: <b id="customerOutstanding">—</b></p>
+      <p>Supplier Outstanding: <b id="supplierOutstanding">—</b></p>
+      <p>Customer Total Bills: <b id="customerBills">—</b></p>
+      <p>Supplier Total Purchases: <b id="supplierBills">—</b></p>
+      <div class="muted">Based on current sales and purchase balances</div>
+    </section>
+  </div>
 
-<div class="card">
-<small>Total Stock</small>
-<div class="number" id="totalStock">—</div>
-</div>
+  <section class="panel">
+    <h3>Today's Payment Collection</h3>
+    <div class="cards">
+      <div class="card"><small>Cash Collection</small><div class="number" id="cashCollection">—</div></div>
+      <div class="card"><small>UPI Collection</small><div class="number" id="upiCollection">—</div></div>
+      <div class="card"><small>Bank Collection</small><div class="number" id="bankCollection">—</div></div>
+      <div class="card"><small>Total Collection</small><div class="number" id="totalCollection">—</div></div>
+    </div>
+    <div class="muted" id="collectionNote">Collection is calculated from today's IN payment entries.</div>
+  </section>
 
-<div class="card">
-<small>Available Stock</small>
-<div class="number" id="availableStock">—</div>
-</div>
+  <section class="panel">
+    <h3>Model Wise Stock</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Brand</th><th>Model</th><th>Variant</th><th>Total</th><th>Available</th><th>Sold</th></tr></thead>
+        <tbody id="modelStock"><tr><td colspan="6">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
 
-<div class="card">
-<small>Sold Stock</small>
-<div class="number" id="soldStock">—</div>
-</div>
+  <section class="panel">
+    <h3>Branch Wise Financial Summary</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Branch</th><th>Sales</th><th>Customer Due</th><th>Purchase</th><th>Supplier Due</th><th>Stock</th></tr>
+        </thead>
+        <tbody id="branchFinance"><tr><td colspan="6">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
 
-<div class="card">
-<small>Repair Stock</small>
-<div class="number" id="repairStock">—</div>
-</div>
+  <section class="panel">
+    <h3>Branch Wise Stock</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Branch</th><th>Total</th><th>Available</th><th>Sold</th><th>Repair</th></tr></thead>
+        <tbody id="branchStock"><tr><td colspan="5">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
 
-<div class="card">
-<small>Linked Models</small>
-<div class="number" id="modelCount">—</div>
-</div>
+  <section class="panel">
+    <h3>Quick Actions</h3>
+    <div class="actions">
+      <a class="action" href="purchase.html">＋ New Purchase</a>
+      <a class="action" href="sales.html">▣ Sales Billing</a>
+      <a class="action" href="stock.html">▦ Stock List</a>
+      <a class="action" href="exchange.html">⇄ Exchange Entry</a>
+      <a class="action" href="return.html">↩ Return Entry</a>
+      <a class="action" href="#">⇢ Branch Transfer</a>
+    </div>
+  </section>
 
-</div>
-
-<div class="grid">
-
-<section class="panel">
-<h3>Live Business Summary</h3>
-<p>Today's Sales: <b id="todaySales">—</b></p>
-<p>Today's Purchase: <b id="todayPurchase">—</b></p>
-<p>Today's Device Gross Profit: <b id="todayProfit">—</b></p>
-<p>This Month Device Gross Profit: <b id="monthProfit">—</b></p>
-<p class="muted" id="profitNote">Loading business report...</p>
-</section>
-
-<section class="panel">
-<h3>Stock Status Summary</h3>
-<p>Available: <b id="availableSummary">0</b></p>
-<p>Reserved: <b id="reservedStock">0</b></p>
-<p>Under Repair: <b id="repairSummary">0</b></p>
-<p>Pending Transfer: <b id="pendingStock">0</b></p>
-<p>Returned: <b id="returnedStock">0</b></p>
-<p>Written Off: <b id="writtenOffStock">0</b></p>
-<div class="muted">Live inventory status from Supabase</div>
-</section>
-
-</div>
-
-<section class="panel">
-<h3>Model Wise Stock</h3>
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>Brand</th>
-<th>Model</th>
-<th>Variant</th>
-<th>Total</th>
-<th>Available</th>
-<th>Sold</th>
-</tr>
-</thead>
-<tbody id="modelStock">
-<tr><td colspan="6">Loading...</td></tr>
-</tbody>
-</table>
-</div>
-</section>
-
-<section class="panel">
-<h3>Branch Wise Stock</h3>
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-<th>Branch</th>
-<th>Total Stock</th>
-<th>Available</th>
-<th>Sold</th>
-<th>Repair</th>
-</tr>
-</thead>
-<tbody id="branchStock">
-<tr><td colspan="5">Loading...</td></tr>
-</tbody>
-</table>
-</div>
-</section>
-
-<section class="panel">
-<h3>Quick Actions</h3>
-<div class="actions">
-<a class="action" href="purchase.html">＋ New Purchase</a>
-<a class="action" href="sales.html">▣ Sales Billing</a>
-<a class="action" href="stock.html">▦ Stock List</a>
-<a class="action" href="exchange.html">⇄ Exchange Entry</a>
-<a class="action" href="return.html">↩ Return Entry</a>
-<a class="action" href="#">⇢ Branch Transfer</a>
-</div>
-</section>
-
-<div class="muted" id="lastUpdated">Loading dashboard...</div>
-
+  <div class="muted" id="lastUpdated">Loading Dashboard...</div>
 </main>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
 
 const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_URL, SUPABASE_KEY
 );
 
 let allStockData = [];
 let allBranches = [];
 let allModels = [];
-let refreshTimer = null;
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[char]);
-}
+let refreshBusy = false;
 
 function money(value) {
   return "₹ " + Number(value || 0).toLocaleString("en-IN", {
@@ -239,457 +199,383 @@ function money(value) {
   });
 }
 
-function localDateKey(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  })[c]);
 }
 
-// Convert local date/time to an ISO timestamp with its local timezone offset.
+function dateKey(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth()+1).padStart(2,"0"),
+    String(date.getDate()).padStart(2,"0")
+  ].join("-");
+}
+
 function localISO(date) {
   const offset = -date.getTimezoneOffset();
   const sign = offset >= 0 ? "+" : "-";
-  const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
-  const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
-
-  return date.getFullYear() + "-" +
-    String(date.getMonth() + 1).padStart(2, "0") + "-" +
-    String(date.getDate()).padStart(2, "0") + "T" +
-    String(date.getHours()).padStart(2, "0") + ":" +
-    String(date.getMinutes()).padStart(2, "0") + ":" +
-    String(date.getSeconds()).padStart(2, "0") +
-    sign + hours + ":" + minutes;
+  const hh = String(Math.floor(Math.abs(offset)/60)).padStart(2,"0");
+  const mm = String(Math.abs(offset)%60).padStart(2,"0");
+  return date.getFullYear()+"-"+
+    String(date.getMonth()+1).padStart(2,"0")+"-"+
+    String(date.getDate()).padStart(2,"0")+"T"+
+    String(date.getHours()).padStart(2,"0")+":"+
+    String(date.getMinutes()).padStart(2,"0")+":"+
+    String(date.getSeconds()).padStart(2,"0")+
+    sign+hh+":"+mm;
 }
 
-// Fetch all records in pages to avoid Supabase's normal 1000-row limit.
-async function fetchAllRows(table, columns, configureQuery = null) {
-  let allRows = [];
-  const pageSize = 1000;
+async function fetchAllRows(table, columns, configure) {
+  let result = [];
+  const size = 1000;
 
-  for (let from = 0; ; from += pageSize) {
+  for (let from=0; ; from+=size) {
     let query = supabaseClient.from(table).select(columns);
+    if (configure) query = configure(query);
 
-    if (configureQuery) {
-      query = configureQuery(query);
-    }
-
-    const { data, error } = await query.range(
-      from,
-      from + pageSize - 1
-    );
-
+    const {data,error} = await query.range(from,from+size-1);
     if (error) throw error;
 
     const rows = data || [];
-    allRows = allRows.concat(rows);
-
-    if (rows.length < pageSize) break;
+    result = result.concat(rows);
+    if (rows.length < size) break;
   }
-
-  return allRows;
+  return result;
 }
 
 async function fetchByIds(table, columns, field, ids) {
-  let results = [];
-
-  for (let i = 0; i < ids.length; i += 100) {
-    const batch = ids.slice(i, i + 100);
-
-    const { data, error } = await supabaseClient
-      .from(table)
-      .select(columns)
-      .in(field, batch);
-
+  let result = [];
+  for (let i=0; i<ids.length; i+=100) {
+    const batch = ids.slice(i,i+100);
+    const {data,error} = await supabaseClient
+      .from(table).select(columns).in(field,batch);
     if (error) throw error;
-
-    results = results.concat(data || []);
+    result = result.concat(data || []);
   }
-
-  return results;
+  return result;
 }
 
 async function checkLogin() {
-  const { data, error } = await supabaseClient.auth.getSession();
-
+  const {data,error} = await supabaseClient.auth.getSession();
   if (error || !data.session) {
     window.location.replace("erp.html");
     return false;
   }
 
-  const { data: userData, error: userError } =
-    await supabaseClient
-      .from("users")
-      .select("role,is_active")
-      .eq("auth_user_id", data.session.user.id)
-      .single();
+  const {data:user,error:userError} = await supabaseClient
+    .from("users")
+    .select("role,is_active")
+    .eq("auth_user_id",data.session.user.id)
+    .single();
 
-  if (userError || !userData ||
-      !userData.is_active || userData.role !== "OWNER") {
+  if (userError || !user || !user.is_active || user.role !== "OWNER") {
     await supabaseClient.auth.signOut();
     window.location.replace("erp.html");
     return false;
   }
-
   return true;
 }
 
-async function loadDashboardData() {
-  const [stock, branches, models] = await Promise.all([
-    fetchAllRows(
-      "inventory_units",
-      "id,branch_id,product_model_id,status"
-    ),
+function selectedBranchRows(rows) {
+  const code = document.getElementById("branch").value;
+  if (code === "ALL") return rows;
 
-    fetchAllRows(
-      "branches",
-      "id,code,name,is_active",
-      query => query.eq("is_active", true)
-    ),
+  const ids = allBranches
+    .filter(b => b.code === code)
+    .map(b => b.id);
 
-    fetchAllRows(
-      "product_models",
-      "id,brand,model_name,variant"
-    )
+  return rows.filter(row => ids.includes(row.branch_id));
+}
+
+async function loadBaseData() {
+  const [stock,branches,models] = await Promise.all([
+    fetchAllRows("inventory_units","id,branch_id,product_model_id,status"),
+    fetchAllRows("branches","id,code,name,is_active",q=>q.eq("is_active",true)),
+    fetchAllRows("product_models","id,brand,model_name,variant")
   ]);
 
   allStockData = stock;
   allBranches = branches;
   allModels = models;
-
-  renderDashboard();
+  renderStock();
 }
 
-function renderDashboard() {
-  const selectedBranch = document.getElementById("branch").value;
+function renderStock() {
+  const stock = selectedBranchRows(allStockData);
+  const count = status => stock.filter(x=>x.status===status).length;
 
-  const allowedBranchIds = selectedBranch === "ALL"
-    ? null
-    : allBranches
-        .filter(branch => branch.code === selectedBranch)
-        .map(branch => branch.id);
+  document.getElementById("totalStock").textContent = stock.length;
+  document.getElementById("availableStock").textContent = count("IN_STOCK");
+  document.getElementById("soldStock").textContent = count("SOLD");
+  document.getElementById("repairStock").textContent = count("UNDER_REPAIR");
 
-  const stock = selectedBranch === "ALL"
-    ? allStockData
-    : allStockData.filter(item =>
-        allowedBranchIds.includes(item.branch_id)
-      );
-
-  const countStatus = status =>
-    stock.filter(item => item.status === status).length;
-
-  const total = stock.length;
-  const available = countStatus("IN_STOCK");
-  const sold = countStatus("SOLD");
-  const repair = countStatus("UNDER_REPAIR");
-
-  document.getElementById("totalStock").textContent = total;
-  document.getElementById("availableStock").textContent = available;
-  document.getElementById("soldStock").textContent = sold;
-  document.getElementById("repairStock").textContent = repair;
-
-  document.getElementById("availableSummary").textContent = available;
-  document.getElementById("reservedStock").textContent =
-    countStatus("RESERVED");
-  document.getElementById("repairSummary").textContent = repair;
-  document.getElementById("pendingStock").textContent =
-    countStatus("TRANSFERRED");
-  document.getElementById("returnedStock").textContent =
-    countStatus("RETURNED");
-  document.getElementById("writtenOffStock").textContent =
-    countStatus("WRITTEN_OFF");
-
-  const linkedModelIds = new Set(
-    stock.map(item => item.product_model_id).filter(Boolean)
-  );
-
-  document.getElementById("modelCount").textContent =
-    linkedModelIds.size;
-
-  renderModelStock(stock);
-  renderBranchStock();
-}
-
-function renderModelStock(stock) {
-  const modelMap = new Map();
+  const map = new Map();
 
   stock.forEach(item => {
-    const model = allModels.find(
-      m => m.id === item.product_model_id
-    );
-
+    const model = allModels.find(m=>m.id===item.product_model_id);
     const key = model ? model.id : "UNLINKED";
 
-    if (!modelMap.has(key)) {
-      modelMap.set(key, {
-        brand: model?.brand || "Not Linked",
-        model: model?.model_name || "Model Not Linked",
-        variant: model?.variant || "—",
-        total: 0,
-        available: 0,
-        sold: 0
+    if (!map.has(key)) {
+      map.set(key,{
+        brand:model?.brand || "Not Linked",
+        model:model?.model_name || "Model Not Linked",
+        variant:model?.variant || "—",
+        total:0,available:0,sold:0
       });
     }
 
-    const row = modelMap.get(key);
+    const row = map.get(key);
     row.total++;
-
-    if (item.status === "IN_STOCK") row.available++;
-    if (item.status === "SOLD") row.sold++;
+    if(item.status==="IN_STOCK") row.available++;
+    if(item.status==="SOLD") row.sold++;
   });
 
-  const rows = Array.from(modelMap.values())
-    .sort((a, b) => a.brand.localeCompare(b.brand))
-    .map(row => `
-      <tr>
-        <td>${escapeHTML(row.brand)}</td>
-        <td>${escapeHTML(row.model)}</td>
-        <td>${escapeHTML(row.variant)}</td>
-        <td>${row.total}</td>
-        <td>${row.available}</td>
-        <td>${row.sold}</td>
-      </tr>
-    `).join("");
+  const modelRows = [...map.values()].map(r=>`
+    <tr>
+      <td>${escapeHTML(r.brand)}</td>
+      <td>${escapeHTML(r.model)}</td>
+      <td>${escapeHTML(r.variant)}</td>
+      <td>${r.total}</td><td>${r.available}</td><td>${r.sold}</td>
+    </tr>`).join("");
 
   document.getElementById("modelStock").innerHTML =
-    rows || '<tr><td colspan="6">No stock available</td></tr>';
-}
+    modelRows || '<tr><td colspan="6">No stock available</td></tr>';
 
-function renderBranchStock() {
-  const rows = allBranches.map(branch => {
-    const branchStock = allStockData.filter(
-      item => item.branch_id === branch.id
-    );
-
-    const total = branchStock.length;
-    const available = branchStock.filter(
-      item => item.status === "IN_STOCK"
-    ).length;
-    const sold = branchStock.filter(
-      item => item.status === "SOLD"
-    ).length;
-    const repair = branchStock.filter(
-      item => item.status === "UNDER_REPAIR"
-    ).length;
-
-    return `
-      <tr>
-        <td>${escapeHTML(branch.name)}</td>
-        <td>${total}</td>
-        <td>${available}</td>
-        <td>${sold}</td>
-        <td>${repair}</td>
-      </tr>
-    `;
+  const branchRows = allBranches.map(b=>{
+    const rows = allStockData.filter(x=>x.branch_id===b.id);
+    return `<tr>
+      <td>${escapeHTML(b.name)}</td>
+      <td>${rows.length}</td>
+      <td>${rows.filter(x=>x.status==="IN_STOCK").length}</td>
+      <td>${rows.filter(x=>x.status==="SOLD").length}</td>
+      <td>${rows.filter(x=>x.status==="UNDER_REPAIR").length}</td>
+    </tr>`;
   }).join("");
 
   document.getElementById("branchStock").innerHTML =
-    rows || '<tr><td colspan="5">No branches found</td></tr>';
+    branchRows || '<tr><td colspan="5">No branches found</td></tr>';
 }
 
-async function loadBusinessSummary() {
+async function loadBusinessData() {
   const now = new Date();
+  const todayStart = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const tomorrow = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  const monthStart = new Date(now.getFullYear(),now.getMonth(),1);
+  const today = dateKey(now);
+  const selected = document.getElementById("branch").value;
 
-  const todayKey = localDateKey(now);
-
-  const monthStart = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    1,
-    0, 0, 0, 0
-  );
-
-  const tomorrow = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + 1,
-    0, 0, 0, 0
-  );
-
-  const monthStartKey = localDateKey(monthStart);
-  const selectedBranch = document.getElementById("branch").value;
-
-  const sales = await fetchAllRows(
-    "sales",
-    "id,branch_id,bill_date,grand_total",
-    query => query
-      .gte("bill_date", localISO(monthStart))
-      .lt("bill_date", localISO(tomorrow))
-  );
-
-  const purchases = await fetchAllRows(
-    "purchases",
-    "branch_id,purchase_date,total_amount",
-    query => query
-      .gte("purchase_date", monthStartKey)
-      .lte("purchase_date", todayKey)
-  );
-
-  const branchAllowed = row =>
-    selectedBranch === "ALL" ||
-    allBranches.some(branch =>
-      branch.id === row.branch_id &&
-      branch.code === selectedBranch
-    );
-
-  const filteredSales = sales.filter(branchAllowed);
-  const filteredPurchases = purchases.filter(branchAllowed);
-
-  const todaySales = filteredSales
-    .filter(s =>
-      localDateKey(new Date(s.bill_date)) === todayKey
+  const [sales,purchases,payments] = await Promise.all([
+    fetchAllRows("sales",
+      "id,bill_no,branch_id,bill_date,grand_total,paid_amount,balance_amount",
+      q=>q.gte("bill_date",localISO(monthStart))
+        .lt("bill_date",localISO(tomorrow))
+    ),
+    fetchAllRows("purchases",
+      "id,branch_id,purchase_date,total_amount,paid_amount,balance_amount",
+      q=>q.gte("purchase_date",dateKey(monthStart))
+        .lte("purchase_date",today)
+    ),
+    fetchAllRows("payments",
+      "id,sale_id,purchase_id,branch_id,direction,amount,method,paid_at",
+      q=>q.gte("paid_at",localISO(todayStart))
+        .lt("paid_at",localISO(tomorrow))
     )
-    .reduce((sum, s) => sum + Number(s.grand_total || 0), 0);
+  ]);
 
-  const todayPurchase = filteredPurchases
-    .filter(p => p.purchase_date === todayKey)
-    .reduce((sum, p) => sum + Number(p.total_amount || 0), 0);
+  const branchFilter = rows => selected==="ALL"
+    ? rows
+    : rows.filter(r=>allBranches.some(
+        b=>b.id===r.branch_id && b.code===selected
+      ));
 
-  let todayProfit = 0;
+  const salesFiltered = branchFilter(sales);
+  const purchaseFiltered = branchFilter(purchases);
+  const paymentFiltered = branchFilter(payments);
+
+  const sum = (rows,key) =>
+    rows.reduce((a,r)=>a+Number(r[key]||0),0);
+
+  const todaySales = salesFiltered
+    .filter(s=>dateKey(new Date(s.bill_date))===today);
+  const todayPurchases = purchaseFiltered
+    .filter(p=>p.purchase_date===today);
+
+  document.getElementById("todaySales").textContent =
+    money(sum(todaySales,"grand_total"));
+  document.getElementById("todayPurchase").textContent =
+    money(sum(todayPurchases,"total_amount"));
+
+  const customerDue = await fetchAllRows(
+    "sales","id,branch_id,balance_amount"
+  );
+  const supplierDue = await fetchAllRows(
+    "purchases","id,branch_id,balance_amount"
+  );
+
+  const customerRows = branchFilter(customerDue);
+  const supplierRows = branchFilter(supplierDue);
+
+  document.getElementById("customerOutstanding").textContent =
+    money(sum(customerRows,"balance_amount"));
+  document.getElementById("supplierOutstanding").textContent =
+    money(sum(supplierRows,"balance_amount"));
+  document.getElementById("customerBills").textContent =
+    customerRows.length;
+  document.getElementById("supplierBills").textContent =
+    supplierRows.length;
+
+  const incoming = paymentFiltered.filter(p=>p.direction==="IN");
+  const methodTotal = method => sum(
+    incoming.filter(p=>(p.method||"").toUpperCase()===method),
+    "amount"
+  );
+
+  const cash = methodTotal("CASH");
+  const upi = methodTotal("UPI");
+  const bank = methodTotal("BANK");
+
+  document.getElementById("cashCollection").textContent = money(cash);
+  document.getElementById("upiCollection").textContent = money(upi);
+  document.getElementById("bankCollection").textContent = money(bank);
+  document.getElementById("totalCollection").textContent =
+    money(sum(incoming,"amount"));
+
+  const unknownMethods = incoming.filter(p=>
+    !["CASH","UPI","BANK"].includes((p.method||"").toUpperCase())
+  );
+
+  document.getElementById("collectionNote").textContent =
+    unknownMethods.length
+      ? `${unknownMethods.length} incoming payment(s) use other methods and are included in Total Collection.`
+      : "Today's IN payments grouped by payment method.";
+
+  await loadProfit(salesFiltered,today);
+
+  renderBranchFinance(sales,purchases);
+}
+
+async function loadProfit(sales,today) {
+  const ids = sales.map(s=>s.id);
   let monthProfit = 0;
-  let missingCostItems = 0;
+  let todayProfit = 0;
+  let missing = 0;
 
-  const saleIds = filteredSales.map(s => s.id);
-
-  if (saleIds.length) {
+  if(ids.length) {
     const items = await fetchByIds(
-      "sale_items",
-      "sale_id,inventory_unit_id,quantity,line_total",
-      "sale_id",
-      saleIds
+      "sale_items","sale_id,inventory_unit_id,quantity,line_total",
+      "sale_id",ids
     );
 
     const inventoryIds = [...new Set(
-      items.map(item => item.inventory_unit_id).filter(Boolean)
+      items.map(i=>i.inventory_unit_id).filter(Boolean)
     )];
 
-    let inventoryMap = new Map();
+    const units = inventoryIds.length
+      ? await fetchByIds("inventory_units","id,purchase_cost","id",inventoryIds)
+      : [];
 
-    if (inventoryIds.length) {
-      const units = await fetchByIds(
-        "inventory_units",
-        "id,purchase_cost",
-        "id",
-        inventoryIds
-      );
+    const costMap = new Map(units.map(u=>[
+      u.id,Number(u.purchase_cost||0)
+    ]));
 
-      inventoryMap = new Map(
-        units.map(unit => [
-          unit.id,
-          Number(unit.purchase_cost || 0)
-        ])
-      );
-    }
+    const salesMap = new Map(sales.map(s=>[s.id,s]));
 
-    const salesById = new Map(
-      filteredSales.map(sale => [sale.id, sale])
-    );
-
-    items.forEach(item => {
-      const sale = salesById.get(item.sale_id);
-      if (!sale) return;
-
-      if (!item.inventory_unit_id ||
-          !inventoryMap.has(item.inventory_unit_id)) {
-        missingCostItems++;
+    items.forEach(item=>{
+      if(!item.inventory_unit_id || !costMap.has(item.inventory_unit_id)) {
+        missing++;
         return;
       }
 
-      const quantity = Number(item.quantity || 1);
-      const revenue = Number(item.line_total || 0);
-      const cost = inventoryMap.get(item.inventory_unit_id) * quantity;
-      const profit = revenue - cost;
+      const sale = salesMap.get(item.sale_id);
+      if(!sale) return;
+
+      const profit = Number(item.line_total||0) -
+        costMap.get(item.inventory_unit_id)*Number(item.quantity||1);
 
       monthProfit += profit;
 
-      if (localDateKey(new Date(sale.bill_date)) === todayKey) {
+      if(dateKey(new Date(sale.bill_date))===today) {
         todayProfit += profit;
       }
     });
   }
 
-  document.getElementById("todaySales").textContent =
-    money(todaySales);
-
-  document.getElementById("todayPurchase").textContent =
-    money(todayPurchase);
-
-  document.getElementById("todayProfit").textContent =
-    money(todayProfit);
-
-  document.getElementById("monthProfit").textContent =
-    money(monthProfit);
-
+  document.getElementById("todayProfit").textContent = money(todayProfit);
+  document.getElementById("monthProfit").textContent = money(monthProfit);
   document.getElementById("profitNote").textContent =
-    missingCostItems
-      ? `${missingCostItems} sale item(s) excluded: inventory cost not linked.`
-      : "Device gross profit calculated from linked inventory purchase costs.";
+    missing
+      ? `${missing} sale item(s) excluded because inventory cost is not linked.`
+      : "Device gross profit based on linked inventory purchase costs.";
+}
+
+function renderBranchFinance(sales,purchases) {
+  const rows = allBranches.map(branch=>{
+    const branchSales = sales.filter(s=>s.branch_id===branch.id);
+    const branchPurchases = purchases.filter(p=>p.branch_id===branch.id);
+    const branchStock = allStockData.filter(x=>x.branch_id===branch.id);
+
+    const salesTotal = branchSales.reduce((a,s)=>a+Number(s.grand_total||0),0);
+    const salesDue = branchSales.reduce((a,s)=>a+Number(s.balance_amount||0),0);
+    const purchaseTotal = branchPurchases.reduce((a,p)=>a+Number(p.total_amount||0),0);
+    const purchaseDue = branchPurchases.reduce((a,p)=>a+Number(p.balance_amount||0),0);
+
+    return `<tr>
+      <td>${escapeHTML(branch.name)}</td>
+      <td>${money(salesTotal)}</td>
+      <td>${money(salesDue)}</td>
+      <td>${money(purchaseTotal)}</td>
+      <td>${money(purchaseDue)}</td>
+      <td>${branchStock.length}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("branchFinance").innerHTML =
+    rows || '<tr><td colspan="6">No branch data</td></tr>';
 }
 
 async function refreshDashboard() {
+  if(refreshBusy) return;
+  refreshBusy = true;
+
   const button = document.getElementById("refreshBtn");
-
-  if (button.disabled) return;
-
   button.disabled = true;
   button.textContent = "Loading...";
 
   try {
-    await loadDashboardData();
-    await loadBusinessSummary();
+    await loadBaseData();
+    await loadBusinessData();
 
     document.getElementById("lastUpdated").textContent =
-      "Last Updated: " + new Date().toLocaleString("en-IN");
-
-  } catch (error) {
-    console.error("Dashboard Error:", error);
-
-    document.getElementById("lastUpdated").textContent =
-      "Dashboard Error: " + error.message;
-
-    document.getElementById("profitNote").textContent =
-      "Report Error: " + error.message;
-
+      "Last Updated: "+new Date().toLocaleString("en-IN");
+  } catch(error) {
+    console.error("Dashboard Error:",error);
+    document.getElementById("lastUpdated").innerHTML =
+      '<span class="error">Dashboard Error: '+
+      escapeHTML(error.message)+'</span>';
   } finally {
     button.disabled = false;
     button.textContent = "↻ Refresh";
+    refreshBusy = false;
   }
 }
 
 document.getElementById("branch").addEventListener(
-  "change",
-  async () => {
-    renderDashboard();
-
-    try {
-      await loadBusinessSummary();
-      document.getElementById("lastUpdated").textContent =
-        "Last Updated: " + new Date().toLocaleString("en-IN");
-    } catch (error) {
-      console.error("Business Summary Error:", error);
-      document.getElementById("profitNote").textContent =
-        "Report Error: " + error.message;
-    }
-  }
+  "change",refreshDashboard
 );
 
 async function startDashboard() {
-  const loggedIn = await checkLogin();
-  if (!loggedIn) return;
+  const ok = await checkLogin();
+  if(!ok) return;
 
   document.body.style.visibility = "visible";
-
   await refreshDashboard();
-
-  if (refreshTimer) clearInterval(refreshTimer);
-
-  refreshTimer = setInterval(() => {
-    refreshDashboard();
-  }, 60000);
+  setInterval(refreshDashboard,60000);
 }
 
 startDashboard();
 </script>
-
 </body>
 </html>
