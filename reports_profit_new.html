@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HK Mobile ERP - Reports & Profit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f6;color:#183b36;font-family:Arial,sans-serif}
+header{background:#073f38;color:#fff;padding:17px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:22px;color:#e8c66a}.sub{font-size:11px;color:#d6e5df;margin-top:4px}
+header a{color:#fff;text-decoration:none;border:1px solid #77958d;padding:9px 12px;border-radius:8px;font-size:13px}
+main{max-width:1250px;margin:22px auto;padding:0 16px}h1{font-size:25px;margin:0 0 5px}.muted{color:#71847e;font-size:13px}
+.panel{background:white;border-radius:13px;padding:18px;margin:16px 0;box-shadow:0 3px 14px #183b360c}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:12px;color:#60746d;font-weight:bold;margin-bottom:6px}
+input,select,button{width:100%;padding:11px;border:1px solid #d7e2de;border-radius:8px;background:#fff;font-size:14px}
+button{background:#0b6555;color:#fff;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:#f8faf9;border:1px solid #e6eeea;border-radius:10px;padding:15px;min-width:0}
+.card small{color:#71847e}.value{font-size:21px;font-weight:bold;margin-top:9px;color:#0a5146;overflow-wrap:anywhere}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.tabs button{width:auto;background:#e8f0ec;color:#24564a}.tabs button.active{background:#0b6555;color:#fff}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:680px;font-size:13px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #edf1ef;white-space:nowrap}th{color:#71847e;background:#f8faf9}
+.right{text-align:right}.notice{margin-top:10px;font-size:13px;white-space:pre-wrap}.error{color:#b42318}.ok{color:#17613e}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{width:auto}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.filters{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{margin:14px auto}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header><div><div class="logo">HK MOBILE</div><div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div></div><a href="dashboard.html">← Dashboard</a></header>
+<main>
+<h1>Reports & Profit</h1><div class="muted">Branch-wise business reports and device gross profit</div>
+<section class="panel">
+ <div class="filters">
+  <div><label>From Date</label><input type="date" id="fromDate"></div>
+  <div><label>To Date</label><input type="date" id="toDate"></div>
+  <div><label>Branch</label><select id="branch"><option value="ALL">All Branches</option></select></div>
+  <div><button id="runBtn" onclick="loadReport()">Generate Report</button></div>
+ </div>
+ <div class="actions" style="margin-top:12px">
+  <button type="button" onclick="setRange('today')">Today</button>
+  <button type="button" onclick="setRange('month')">This Month</button>
+  <button type="button" onclick="setRange('year')">This Year</button>
+ </div>
+ <div id="status" class="notice"></div>
+</section>
+
+<section class="panel">
+ <h3 style="margin:0 0 13px">Financial Summary</h3>
+ <div class="cards">
+  <div class="card"><small>Sales Total</small><div class="value" id="salesTotal">—</div></div>
+  <div class="card"><small>Purchase Total</small><div class="value" id="purchaseTotal">—</div></div>
+  <div class="card"><small>Device Gross Profit</small><div class="value" id="grossProfit">—</div></div>
+  <div class="card"><small>Gross Margin</small><div class="value" id="grossMargin">—</div></div>
+  <div class="card"><small>Customer Outstanding</small><div class="value" id="customerDue">—</div></div>
+  <div class="card"><small>Supplier Outstanding</small><div class="value" id="supplierDue">—</div></div>
+  <div class="card"><small>Payments Received</small><div class="value" id="paymentsIn">—</div></div>
+  <div class="card"><small>Payments Paid</small><div class="value" id="paymentsOut">—</div></div>
+ </div>
+ <div class="muted" style="margin-top:12px" id="profitNote">Gross profit uses linked sale item revenue minus linked inventory purchase cost. It is not net profit.</div>
+</section>
+
+<section class="panel">
+ <div class="tabs">
+  <button class="active" id="salesTab" onclick="showTab('sales')">Sales Report</button>
+  <button id="purchaseTab" onclick="showTab('purchases')">Purchase Report</button>
+  <button id="paymentTab" onclick="showTab('payments')">Payment Report</button>
+  <button id="branchTab" onclick="showTab('branches')">Branch Summary</button>
+ </div>
+ <div class="tablewrap"><table><thead id="tableHead"></thead><tbody id="tableBody"><tr><td>Generate report to view records</td></tr></tbody></table></div>
+ <div class="actions" style="margin-top:13px"><button onclick="downloadCSV()">Download Current Report CSV</button></div>
+</section>
+<div class="muted" id="updated"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+let branches=[],sales=[],purchases=[],payments=[],saleItems=[],inventory=[],stockRows=[],currentTab="sales",csvRows=[];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>"₹ "+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+const sum=(rows,key)=>rows.reduce((n,r)=>n+Number(r[key]||0),0);
+function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function localISO(d){const off=-d.getTimezoneOffset(),sgn=off>=0?"+":"-",hh=String(Math.floor(Math.abs(off)/60)).padStart(2,"0"),mm=String(Math.abs(off)%60).padStart(2,"0");return dateKey(d)+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0")+sgn+hh+":"+mm}
+function msg(t,err=false){$("status").textContent=t;$("status").className="notice "+(err?"error":"ok")}
+async function fetchAll(table,cols,configure){
+ let out=[];for(let from=0;;from+=1000){let q=db.from(table).select(cols);if(configure)q=configure(q);const {data,error}=await q.range(from,from+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;}return out;
+}
+async function fetchIds(table,cols,field,ids){
+ let out=[];for(let i=0;i<ids.length;i+=100){const {data,error}=await db.from(table).select(cols).in(field,ids.slice(i,i+100));if(error)throw error;out=out.concat(data||[]);}return out;
+}
+async function init(){
+ const {data,error}=await db.auth.getSession();if(error||!data.session){location.replace("erp.html");return;}
+ const {data:u,error:ue}=await db.from("users").select("role,is_active").eq("auth_user_id",data.session.user.id).single();
+ if(ue||!u||!u.is_active||u.role!=="OWNER"){await db.auth.signOut();location.replace("erp.html");return;}
+ try{
+  const {data:b,error:be}=await db.from("branches").select("id,code,name").eq("is_active",true).order("name");if(be)throw be;
+  branches=b||[];$("branch").innerHTML='<option value="ALL">All Branches</option>'+branches.map(x=>`<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("");
+  setRange("month");await loadReport();
+ }catch(e){msg(e.message,true);}
+}
+function setRange(kind){const n=new Date(),from=new Date(n);if(kind==="today"){}else if(kind==="month")from.setDate(1);else{from.setMonth(0,1)}$("fromDate").value=dateKey(from);$("toDate").value=dateKey(n)}
+function filterBranch(rows){const code=$("branch").value;if(code==="ALL")return rows;const ids=branches.filter(b=>b.code===code).map(b=>b.id);return rows.filter(r=>ids.includes(r.branch_id))}
+async function loadReport(){
+ const btn=$("runBtn");btn.disabled=true;msg("Loading report...");
+ try{
+  const from=$("fromDate").value,to=$("toDate").value;if(!from||!to||from>to)throw new Error("Please select a valid date range.");
+  const fromStart=new Date(from+"T00:00:00"),toEnd=new Date(to+"T00:00:00");toEnd.setDate(toEnd.getDate()+1);
+  const [s,p,pay]=await Promise.all([
+   fetchAll("sales","id,bill_no,branch_id,customer_name,customer_phone,bill_date,grand_total,paid_amount,balance_amount",q=>q.gte("bill_date",localISO(fromStart)).lt("bill_date",localISO(toEnd))),
+   fetchAll("purchases","id,purchase_no,branch_id,supplier_name,supplier_phone,purchase_date,total_amount,paid_amount,balance_amount",q=>q.gte("purchase_date",from).lte("purchase_date",to)),
+   fetchAll("payments","id,sale_id,purchase_id,branch_id,direction,amount,method,reference_no,paid_at",q=>q.gte("paid_at",localISO(fromStart)).lt("paid_at",localISO(toEnd)))
+  ]);
+  sales=filterBranch(s);purchases=filterBranch(p);payments=filterBranch(pay);
+  const saleIds=sales.map(x=>x.id);
+  saleItems=saleIds.length?await fetchIds("sale_items","sale_id,inventory_unit_id,quantity,line_total,item_description","sale_id",saleIds):[];
+  const invIds=[...new Set(saleItems.map(x=>x.inventory_unit_id).filter(Boolean))];
+  inventory=invIds.length?await fetchIds("inventory_units","id,purchase_cost","id",invIds):[];
+  const cost=new Map(inventory.map(x=>[x.id,Number(x.purchase_cost||0)]));
+  let profit=0,missing=0;
+  for(const item of saleItems){if(!item.inventory_unit_id||!cost.has(item.inventory_unit_id)){missing++;continue;}profit+=Number(item.line_total||0)-cost.get(item.inventory_unit_id)*Number(item.quantity||1);}
+  const salesTotal=sum(sales,"grand_total"),purchaseTotal=sum(purchases,"total_amount");
+  $("salesTotal").textContent=money(salesTotal);$("purchaseTotal").textContent=money(purchaseTotal);
+  $("grossProfit").textContent=money(profit);$("grossMargin").textContent=salesTotal?((profit/salesTotal)*100).toFixed(2)+"%":"0.00%";
+  $("customerDue").textContent=money(sum(sales,"balance_amount"));$("supplierDue").textContent=money(sum(purchases,"balance_amount"));
+  $("paymentsIn").textContent=money(sum(payments.filter(x=>x.direction==="IN"),"amount"));
+  $("paymentsOut").textContent=money(sum(payments.filter(x=>x.direction==="OUT"),"amount"));
+  $("profitNote").textContent=missing?`${missing} sale item(s) excluded from gross profit because inventory cost is not linked. Gross profit excludes repair/other expenses.`:"Device gross profit = linked sale item line total minus linked inventory purchase cost. This is not net profit and excludes repair/other expenses.";
+  renderCurrent();msg("Report loaded successfully.");$("updated").textContent="Last Updated: "+new Date().toLocaleString("en-IN");
+ }catch(e){msg(e.message||"Report loading failed.",true);console.error(e)}
+ finally{btn.disabled=false;}
+}
+function showTab(t){currentTab=t;["sales","purchases","payments","branches"].forEach(x=>$(x==="purchases"?"purchaseTab":x==="payments"?"paymentTab":x==="branches"?"branchTab":"salesTab").classList.toggle("active",x===t));renderCurrent()}
+function renderTable(headers,rows){$("tableHead").innerHTML="<tr>"+headers.map(x=>`<th>${x}</th>`).join("")+"</tr>";$("tableBody").innerHTML=rows.length?rows.map(r=>"<tr>"+r.map(x=>`<td>${x}</td>`).join("")+"</tr>").join(""):`<tr><td colspan="${headers.length}">No records in selected period</td></tr>`}
+function renderCurrent(){
+ if(currentTab==="sales"){
+  csvRows=[["Bill No","Date","Branch","Customer","Mobile","Bill Total","Paid","Balance"]];
+  const rows=sales.map(x=>{const b=branches.find(y=>y.id===x.branch_id);const r=[x.bill_no,x.bill_date?.slice(0,10),b?.name||"",x.customer_name||"",x.customer_phone||"",x.grand_total,x.paid_amount,x.balance_amount];csvRows.push(r);return r.map((v,i)=>i>=5?esc(money(v)):esc(v))});
+  renderTable(["Bill No","Date","Branch","Customer","Mobile","Bill Total","Paid","Balance"],rows);
+ }else if(currentTab==="purchases"){
+  csvRows=[["Purchase No","Date","Branch","Supplier","Mobile","Purchase Total","Paid","Balance"]];
+  const rows=purchases.map(x=>{const b=branches.find(y=>y.id===x.branch_id);const r=[x.purchase_no,x.purchase_date,b?.name||"",x.supplier_name||"",x.supplier_phone||"",x.total_amount,x.paid_amount,x.balance_amount];csvRows.push(r);return r.map((v,i)=>i>=5?esc(money(v)):esc(v))});
+  renderTable(["Purchase No","Date","Branch","Supplier","Mobile","Purchase Total","Paid","Balance"],rows);
+ }else if(currentTab==="payments"){
+  csvRows=[["Date","Direction","Branch","Amount","Method","Reference"]];
+  const rows=payments.map(x=>{const b=branches.find(y=>y.id===x.branch_id);const r=[x.paid_at?.slice(0,10),x.direction,b?.name||"",x.amount,x.method||"",x.reference_no||""];csvRows.push(r);return r.map((v,i)=>i===3?esc(money(v)):esc(v))});
+  renderTable(["Date","Direction","Branch","Amount","Method","Reference"],rows);
+ }else{
+  csvRows=[["Branch","Sales","Customer Due","Purchases","Supplier Due","Stock Units"]];
+  const rows=branches.filter(b=>$("branch").value==="ALL"||b.code===$("branch").value).map(b=>{const ss=sales.filter(x=>x.branch_id===b.id),pp=purchases.filter(x=>x.branch_id===b.id);const r=[b.name,money(sum(ss,"grand_total")),money(sum(ss,"balance_amount")),money(sum(pp,"total_amount")),money(sum(pp,"balance_amount")), stockRows.filter(x=>x.branch_id===b.id).length];csvRows.push(r);return r.map(esc)});
+  renderTable(["Branch","Sales","Customer Due","Purchases","Supplier Due","Stock Units"],rows);
+ }
+}
+function downloadCSV(){
+ if(!csvRows.length){msg("Generate report first.",true);return;}
+ const csv=csvRows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="HK-Mobile-"+currentTab+"-Report.csv";a.click();URL.revokeObjectURL(url);
+}
+init();
+</script>
+</body></html>
