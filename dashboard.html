@@ -21,6 +21,7 @@ h1{margin:0;font-size:25px}
 .muted{color:#71847e;font-size:13px;margin-top:7px}
 select,button{padding:11px;border:1px solid #d7e2de;border-radius:8px;background:white}
 button{cursor:pointer;color:#14584d}
+button:disabled{opacity:.6;cursor:wait}
 .cards{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:14px;margin:25px 0}
 .card{background:white;padding:18px;border-radius:13px;box-shadow:0 3px 14px #183b360c}
 .card small{color:#71847e}
@@ -96,6 +97,7 @@ th{color:#71847e;white-space:nowrap}
 </div>
 
 <div class="cards">
+
 <div class="card">
 <small>Total Stock</small>
 <div class="number" id="totalStock">—</div>
@@ -120,9 +122,19 @@ th{color:#71847e;white-space:nowrap}
 <small>Linked Models</small>
 <div class="number" id="modelCount">—</div>
 </div>
+
 </div>
 
 <div class="grid">
+
+<section class="panel">
+<h3>Live Business Summary</h3>
+<p>Today's Sales: <b id="todaySales">—</b></p>
+<p>Today's Purchase: <b id="todayPurchase">—</b></p>
+<p>Today's Device Gross Profit: <b id="todayProfit">—</b></p>
+<p>This Month Device Gross Profit: <b id="monthProfit">—</b></p>
+<p class="muted" id="profitNote">Loading business report...</p>
+</section>
 
 <section class="panel">
 <h3>Stock Status Summary</h3>
@@ -133,15 +145,6 @@ th{color:#71847e;white-space:nowrap}
 <p>Returned: <b id="returnedStock">0</b></p>
 <p>Written Off: <b id="writtenOffStock">0</b></p>
 <div class="muted">Live inventory status from Supabase</div>
-</section>
-
-<section class="panel">
-<h3>Business Summary</h3>
-<p>Today's Sales: <b>Not Connected</b></p>
-<p>Today's Purchase: <b>Not Connected</b></p>
-<p>Today's Profit: <b>Not Connected</b></p>
-<p>This Month Profit: <b>Not Connected</b></p>
-<div class="muted">Sales and profit reports will be connected separately</div>
 </section>
 
 </div>
@@ -218,6 +221,7 @@ const supabaseClient = window.supabase.createClient(
 let allStockData = [];
 let allBranches = [];
 let allModels = [];
+let refreshTimer = null;
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -227,6 +231,82 @@ function escapeHTML(value) {
     '"':"&quot;",
     "'":"&#39;"
   })[char]);
+}
+
+function money(value) {
+  return "₹ " + Number(value || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 2
+  });
+}
+
+function localDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+// Convert local date/time to an ISO timestamp with its local timezone offset.
+function localISO(date) {
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? "+" : "-";
+  const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
+  const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
+
+  return date.getFullYear() + "-" +
+    String(date.getMonth() + 1).padStart(2, "0") + "-" +
+    String(date.getDate()).padStart(2, "0") + "T" +
+    String(date.getHours()).padStart(2, "0") + ":" +
+    String(date.getMinutes()).padStart(2, "0") + ":" +
+    String(date.getSeconds()).padStart(2, "0") +
+    sign + hours + ":" + minutes;
+}
+
+// Fetch all records in pages to avoid Supabase's normal 1000-row limit.
+async function fetchAllRows(table, columns, configureQuery = null) {
+  let allRows = [];
+  const pageSize = 1000;
+
+  for (let from = 0; ; from += pageSize) {
+    let query = supabaseClient.from(table).select(columns);
+
+    if (configureQuery) {
+      query = configureQuery(query);
+    }
+
+    const { data, error } = await query.range(
+      from,
+      from + pageSize - 1
+    );
+
+    if (error) throw error;
+
+    const rows = data || [];
+    allRows = allRows.concat(rows);
+
+    if (rows.length < pageSize) break;
+  }
+
+  return allRows;
+}
+
+async function fetchByIds(table, columns, field, ids) {
+  let results = [];
+
+  for (let i = 0; i < ids.length; i += 100) {
+    const batch = ids.slice(i, i + 100);
+
+    const { data, error } = await supabaseClient
+      .from(table)
+      .select(columns)
+      .in(field, batch);
+
+    if (error) throw error;
+
+    results = results.concat(data || []);
+  }
+
+  return results;
 }
 
 async function checkLogin() {
@@ -255,48 +335,35 @@ async function checkLogin() {
 }
 
 async function loadDashboardData() {
-  const [stockResult, branchResult, modelResult] =
-    await Promise.all([
-      supabaseClient
-        .from("inventory_units")
-        .select("id,branch_id,product_model_id,status"),
+  const [stock, branches, models] = await Promise.all([
+    fetchAllRows(
+      "inventory_units",
+      "id,branch_id,product_model_id,status"
+    ),
 
-      supabaseClient
-        .from("branches")
-        .select("id,code,name")
-        .eq("is_active", true),
+    fetchAllRows(
+      "branches",
+      "id,code,name,is_active",
+      query => query.eq("is_active", true)
+    ),
 
-      supabaseClient
-        .from("product_models")
-        .select("id,brand,model_name,variant")
-    ]);
+    fetchAllRows(
+      "product_models",
+      "id,brand,model_name,variant"
+    )
+  ]);
 
-  if (stockResult.error) {
-    throw new Error("Stock Error: " + stockResult.error.message);
-  }
-
-  if (branchResult.error) {
-    throw new Error("Branch Error: " + branchResult.error.message);
-  }
-
-  if (modelResult.error) {
-    throw new Error("Model Error: " + modelResult.error.message);
-  }
-
-  allStockData = stockResult.data || [];
-  allBranches = branchResult.data || [];
-  allModels = modelResult.data || [];
+  allStockData = stock;
+  allBranches = branches;
+  allModels = models;
 
   renderDashboard();
-
-  document.getElementById("lastUpdated").textContent =
-    "Last Updated: " + new Date().toLocaleString();
 }
 
 function renderDashboard() {
   const selectedBranch = document.getElementById("branch").value;
 
-  const branchIds = selectedBranch === "ALL"
+  const allowedBranchIds = selectedBranch === "ALL"
     ? null
     : allBranches
         .filter(branch => branch.code === selectedBranch)
@@ -305,7 +372,7 @@ function renderDashboard() {
   const stock = selectedBranch === "ALL"
     ? allStockData
     : allStockData.filter(item =>
-        branchIds.includes(item.branch_id)
+        allowedBranchIds.includes(item.branch_id)
       );
 
   const countStatus = status =>
@@ -333,9 +400,7 @@ function renderDashboard() {
     countStatus("WRITTEN_OFF");
 
   const linkedModelIds = new Set(
-    stock
-      .map(item => item.product_model_id)
-      .filter(Boolean)
+    stock.map(item => item.product_model_id).filter(Boolean)
   );
 
   document.getElementById("modelCount").textContent =
@@ -353,9 +418,7 @@ function renderModelStock(stock) {
       m => m.id === item.product_model_id
     );
 
-    const key = model
-      ? model.id
-      : "UNLINKED";
+    const key = model ? model.id : "UNLINKED";
 
     if (!modelMap.has(key)) {
       modelMap.set(key, {
@@ -376,7 +439,7 @@ function renderModelStock(stock) {
   });
 
   const rows = Array.from(modelMap.values())
-    .sort((a,b) => a.brand.localeCompare(b.brand))
+    .sort((a, b) => a.brand.localeCompare(b.brand))
     .map(row => `
       <tr>
         <td>${escapeHTML(row.brand)}</td>
@@ -424,17 +487,169 @@ function renderBranchStock() {
     rows || '<tr><td colspan="5">No branches found</td></tr>';
 }
 
+async function loadBusinessSummary() {
+  const now = new Date();
+
+  const todayKey = localDateKey(now);
+
+  const monthStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    1,
+    0, 0, 0, 0
+  );
+
+  const tomorrow = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    0, 0, 0, 0
+  );
+
+  const monthStartKey = localDateKey(monthStart);
+  const selectedBranch = document.getElementById("branch").value;
+
+  const sales = await fetchAllRows(
+    "sales",
+    "id,branch_id,bill_date,grand_total",
+    query => query
+      .gte("bill_date", localISO(monthStart))
+      .lt("bill_date", localISO(tomorrow))
+  );
+
+  const purchases = await fetchAllRows(
+    "purchases",
+    "branch_id,purchase_date,total_amount",
+    query => query
+      .gte("purchase_date", monthStartKey)
+      .lte("purchase_date", todayKey)
+  );
+
+  const branchAllowed = row =>
+    selectedBranch === "ALL" ||
+    allBranches.some(branch =>
+      branch.id === row.branch_id &&
+      branch.code === selectedBranch
+    );
+
+  const filteredSales = sales.filter(branchAllowed);
+  const filteredPurchases = purchases.filter(branchAllowed);
+
+  const todaySales = filteredSales
+    .filter(s =>
+      localDateKey(new Date(s.bill_date)) === todayKey
+    )
+    .reduce((sum, s) => sum + Number(s.grand_total || 0), 0);
+
+  const todayPurchase = filteredPurchases
+    .filter(p => p.purchase_date === todayKey)
+    .reduce((sum, p) => sum + Number(p.total_amount || 0), 0);
+
+  let todayProfit = 0;
+  let monthProfit = 0;
+  let missingCostItems = 0;
+
+  const saleIds = filteredSales.map(s => s.id);
+
+  if (saleIds.length) {
+    const items = await fetchByIds(
+      "sale_items",
+      "sale_id,inventory_unit_id,quantity,line_total",
+      "sale_id",
+      saleIds
+    );
+
+    const inventoryIds = [...new Set(
+      items.map(item => item.inventory_unit_id).filter(Boolean)
+    )];
+
+    let inventoryMap = new Map();
+
+    if (inventoryIds.length) {
+      const units = await fetchByIds(
+        "inventory_units",
+        "id,purchase_cost",
+        "id",
+        inventoryIds
+      );
+
+      inventoryMap = new Map(
+        units.map(unit => [
+          unit.id,
+          Number(unit.purchase_cost || 0)
+        ])
+      );
+    }
+
+    const salesById = new Map(
+      filteredSales.map(sale => [sale.id, sale])
+    );
+
+    items.forEach(item => {
+      const sale = salesById.get(item.sale_id);
+      if (!sale) return;
+
+      if (!item.inventory_unit_id ||
+          !inventoryMap.has(item.inventory_unit_id)) {
+        missingCostItems++;
+        return;
+      }
+
+      const quantity = Number(item.quantity || 1);
+      const revenue = Number(item.line_total || 0);
+      const cost = inventoryMap.get(item.inventory_unit_id) * quantity;
+      const profit = revenue - cost;
+
+      monthProfit += profit;
+
+      if (localDateKey(new Date(sale.bill_date)) === todayKey) {
+        todayProfit += profit;
+      }
+    });
+  }
+
+  document.getElementById("todaySales").textContent =
+    money(todaySales);
+
+  document.getElementById("todayPurchase").textContent =
+    money(todayPurchase);
+
+  document.getElementById("todayProfit").textContent =
+    money(todayProfit);
+
+  document.getElementById("monthProfit").textContent =
+    money(monthProfit);
+
+  document.getElementById("profitNote").textContent =
+    missingCostItems
+      ? `${missingCostItems} sale item(s) excluded: inventory cost not linked.`
+      : "Device gross profit calculated from linked inventory purchase costs.";
+}
+
 async function refreshDashboard() {
   const button = document.getElementById("refreshBtn");
+
+  if (button.disabled) return;
+
   button.disabled = true;
   button.textContent = "Loading...";
 
   try {
     await loadDashboardData();
-  } catch (error) {
-    console.error(error);
+    await loadBusinessSummary();
+
     document.getElementById("lastUpdated").textContent =
-      error.message;
+      "Last Updated: " + new Date().toLocaleString("en-IN");
+
+  } catch (error) {
+    console.error("Dashboard Error:", error);
+
+    document.getElementById("lastUpdated").textContent =
+      "Dashboard Error: " + error.message;
+
+    document.getElementById("profitNote").textContent =
+      "Report Error: " + error.message;
+
   } finally {
     button.disabled = false;
     button.textContent = "↻ Refresh";
@@ -443,7 +658,19 @@ async function refreshDashboard() {
 
 document.getElementById("branch").addEventListener(
   "change",
-  renderDashboard
+  async () => {
+    renderDashboard();
+
+    try {
+      await loadBusinessSummary();
+      document.getElementById("lastUpdated").textContent =
+        "Last Updated: " + new Date().toLocaleString("en-IN");
+    } catch (error) {
+      console.error("Business Summary Error:", error);
+      document.getElementById("profitNote").textContent =
+        "Report Error: " + error.message;
+    }
+  }
 );
 
 async function startDashboard() {
@@ -451,10 +678,14 @@ async function startDashboard() {
   if (!loggedIn) return;
 
   document.body.style.visibility = "visible";
+
   await refreshDashboard();
 
-  // Auto refresh every 60 seconds
-  setInterval(refreshDashboard, 60000);
+  if (refreshTimer) clearInterval(refreshTimer);
+
+  refreshTimer = setInterval(() => {
+    refreshDashboard();
+  }, 60000);
 }
 
 startDashboard();
