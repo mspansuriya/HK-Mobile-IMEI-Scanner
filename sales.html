@@ -24,12 +24,16 @@ button:disabled{opacity:.5}
 </head>
 <body>
 <div class="container">
+
 <h2>HK Mobile — Sales Billing</h2>
 <div id="message"></div>
 
 <h3>1. Branch & Mobile Details</h3>
+
 <label>Branch</label>
-<select id="branch"></select>
+<select id="branch">
+<option value="">Select Branch</option>
+</select>
 
 <label>Available Mobile / IMEI</label>
 <select id="mobile">
@@ -46,16 +50,20 @@ button:disabled{opacity:.5}
 <input id="imei2" readonly>
 </div>
 </div>
+
 <label>Model / Color</label>
 <input id="model" readonly>
 
 <h3>2. Customer Details</h3>
+
 <label>Customer Name *</label>
-<input id="customer" required>
+<input id="customer">
+
 <label>Customer Mobile *</label>
-<input id="phone" inputmode="numeric" maxlength="10" required>
+<input id="phone" inputmode="numeric" maxlength="10">
 
 <h3>3. Exchange Mobile (Optional)</h3>
+
 <label>Exchange Mobile?</label>
 <select id="hasExchange">
 <option value="NO">No Exchange</option>
@@ -63,6 +71,7 @@ button:disabled{opacity:.5}
 </select>
 
 <div id="exchangeFields" style="display:none">
+
 <div class="grid">
 <div>
 <label>Old Mobile Brand</label>
@@ -103,16 +112,24 @@ button:disabled{opacity:.5}
 </select>
 </div>
 </div>
+
 <label>Display Condition</label>
 <input id="exDisplay" placeholder="Working / Damaged">
+
 <label>Battery Condition</label>
 <input id="exBattery" placeholder="Good / Weak">
+
 <label>Exchange Notes</label>
 <textarea id="exNotes"></textarea>
-<div class="result">Exchange Mobile Status: <b>QUARANTINE</b><br>QC Approval પહેલાં વેચાણ માટે ઉપલબ્ધ નહીં થાય.</div>
+
+<div class="result">
+Exchange Status: <b>QUARANTINE</b><br>
+QC Approval પહેલાં વેચાણ માટે ઉપલબ્ધ નહીં.
+</div>
 </div>
 
 <h3>4. Billing Details</h3>
+
 <div class="grid">
 <div>
 <label>Selling Price (₹)</label>
@@ -139,43 +156,49 @@ button:disabled{opacity:.5}
 </div>
 
 <div class="result">
-<p>Mobile Price: ₹<b id="showPrice">0</b></p>
-<p>Discount: ₹<b id="showDiscount">0</b></p>
-<p>Exchange Value: ₹<b id="showExchange">0</b></p>
-<h3>Final Payable: ₹<span id="total">0</span></h3>
-<p>Balance Due: ₹<b id="balance">0</b></p>
+<p>Mobile Price: ₹<b id="showPrice">0.00</b></p>
+<p>Discount: ₹<b id="showDiscount">0.00</b></p>
+<p>Exchange Value: ₹<b id="showExchange">0.00</b></p>
+<h3>Final Payable: ₹<span id="total">0.00</span></h3>
+<p>Balance Due: ₹<b id="balance">0.00</b></p>
 </div>
 
 <button id="save" onclick="saveSale()">SAVE SALES BILL</button>
+
 </div>
 
 <script>
 const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
 let authUser = null;
 let profile = null;
-let branches = [];
 let stock = [];
 
 const $ = id => document.getElementById(id);
 const num = id => Number($(id).value || 0);
 
-function message(text,ok=false){
+function message(text,success=false){
   $("message").style.display="block";
-  $("message").style.background=ok?"#d9f5e5":"#ffe4e4";
-  $("message").style.color=ok?"#126b3a":"#a32222";
+  $("message").style.background=success?"#d9f5e5":"#ffe4e4";
+  $("message").style.color=success?"#126b3a":"#a32222";
   $("message").textContent=text;
 }
 
 async function start(){
   const {data:{session},error} = await db.auth.getSession();
+
   if(error || !session){
     message("Login required. Please login first.");
     $("save").disabled=true;
     return;
   }
+
   authUser=session.user;
 
   const {data:user,error:userError}=await db
@@ -189,30 +212,42 @@ async function start(){
     $("save").disabled=true;
     return;
   }
+
   profile=user;
 
-  const {data:branchData,error:branchError}=await db
+  const {data:branches,error:branchError}=await db
     .from("branches")
     .select("id,code,name")
     .eq("is_active",true);
 
-  if(branchError){message("Branch Error: "+branchError.message);return;}
-  branches=branchData||[];
+  if(branchError){
+    message("Branch Error: "+branchError.message);
+    return;
+  }
 
   $("branch").innerHTML='<option value="">Select Branch</option>';
-  branches.filter(b=>["HK","ADIS"].includes(b.code)).forEach(b=>{
-    $("branch").add(new Option(b.name,b.id));
-  });
+
+  (branches||[])
+    .filter(b=>["HK","ADIS"].includes(b.code))
+    .forEach(b=>{
+      $("branch").add(new Option(b.name,b.id));
+    });
 
   message("Login successful. Select Branch.",true);
 }
 
 async function loadStock(){
   $("mobile").innerHTML='<option value="">Loading Stock...</option>';
-  const branchId=$("branch").value;
-  if(!branchId)return;
 
-  const {data,error}=await db.from("inventory_units")
+  const branchId=$("branch").value;
+
+  if(!branchId){
+    $("mobile").innerHTML='<option value="">Select Mobile</option>';
+    return;
+  }
+
+  const {data,error}=await db
+    .from("inventory_units")
     .select("id,branch_id,imei1,imei2,serial_number,color,purchase_cost,status,product_model_id")
     .eq("branch_id",branchId)
     .eq("status","IN_STOCK");
@@ -225,11 +260,16 @@ async function loadStock(){
   stock=data||[];
   $("mobile").innerHTML='<option value="">Select Mobile</option>';
 
-  for(const item of stock){
-    const label=[item.imei1,item.imei2,item.serial_number,item.color]
-      .filter(Boolean).join(" | ");
+  stock.forEach(item=>{
+    const label=[
+      item.imei1,
+      item.imei2,
+      item.serial_number,
+      item.color
+    ].filter(Boolean).join(" | ");
+
     $("mobile").add(new Option(label,item.id));
-  }
+  });
 }
 
 function selectedMobile(){
@@ -238,17 +278,23 @@ function selectedMobile(){
 
 function updateMobile(){
   const m=selectedMobile();
+
   $("imei").value=m?.imei1||"";
   $("imei2").value=m?.imei2||"";
-  $("model").value=m?("Product Model ID: "+(m.product_model_id||"Not linked")+
-    " | Color: "+(m.color||"")):"";
+
+  $("model").value=m
+    ? "Product Model ID: "+(m.product_model_id||"Not linked")+
+      " | Color: "+(m.color||"")
+    :"";
 }
 
 function calculate(){
   const price=num("price");
   const discount=num("discount");
-  const exchange=$("hasExchange").value==="YES"?num("exchangeValue"):0;
-  const total=Math.max(0,price-discount-exchange);
+  const exchange=$("hasExchange").value==="YES"
+    ?num("exchangeValue"):0;
+
+  const total=price-discount-exchange;
   const paid=num("paid");
 
   $("showPrice").textContent=price.toFixed(2);
@@ -260,8 +306,10 @@ function calculate(){
 
 $("branch").addEventListener("change",loadStock);
 $("mobile").addEventListener("change",updateMobile);
+
 $("hasExchange").addEventListener("change",()=>{
-  $("exchangeFields").style.display=$("hasExchange").value==="YES"?"block":"none";
+  $("exchangeFields").style.display=
+    $("hasExchange").value==="YES"?"block":"none";
   calculate();
 });
 
@@ -271,141 +319,132 @@ $("hasExchange").addEventListener("change",()=>{
 
 async function saveSale(){
   const btn=$("save");
+
   if(btn.disabled)return;
 
   const branchId=$("branch").value;
   const mobile=selectedMobile();
   const customer=$("customer").value.trim();
   const phone=$("phone").value.trim();
+
   const price=num("price");
   const discount=num("discount");
+  const paid=num("paid");
+
   const exchange=$("hasExchange").value==="YES";
   const exchangeValue=exchange?num("exchangeValue"):0;
-  const paid=num("paid");
+
   const total=price-discount-exchangeValue;
 
-  if(!branchId || !mobile){message("Branch અને Mobile પસંદ કરો.");return;}
+  if(!branchId || !mobile){
+    message("Branch અને Mobile પસંદ કરો.");
+    return;
+  }
+
   if(!customer || !/^[0-9]{10}$/.test(phone)){
-    message("Customer Name અને 10 digit Mobile Number જરૂરી છે.");return;
+    message("Customer Name અને 10 digit Mobile Number જરૂરી છે.");
+    return;
   }
-  if(price<=0 || discount<0 || exchangeValue<0 || paid<0 || total<0 || paid>total){
-    message("Price, Discount, Exchange અને Paid Amount તપાસો.");return;
+
+  if(price<=0 || discount<0 || exchangeValue<0 ||
+     paid<0 || total<0 || paid>total){
+    message("Price, Discount, Exchange અને Paid Amount તપાસો.");
+    return;
   }
+
+  let exchangeData=null;
 
   if(exchange){
-    if(!$("exModel").value.trim()){
-      message("Exchange Model જરૂરી છે.");return;
-    }
     const oldImei=$("exImei").value.trim();
     const oldImei2=$("exImei2").value.trim();
+
+    if(!$("exModel").value.trim()){
+      message("Exchange Model જરૂરી છે.");
+      return;
+    }
+
+    if(!oldImei && !oldImei2){
+      message("Exchange નો ઓછામાં ઓછો એક IMEI જરૂરી છે.");
+      return;
+    }
+
     if((oldImei && !/^[0-9]{15}$/.test(oldImei)) ||
        (oldImei2 && !/^[0-9]{15}$/.test(oldImei2))){
-      message("Exchange IMEI 15 digits હોવો જોઈએ.");return;
+      message("Exchange IMEI 15 digits હોવો જોઈએ.");
+      return;
     }
-    if(!oldImei && !oldImei2){
-      message("Exchange Mobile નો ઓછામાં ઓછો એક IMEI જરૂરી છે.");return;
+
+    if(exchangeValue<=0){
+      message("Exchange Value શૂન્યથી વધુ હોવી જોઈએ.");
+      return;
     }
+
+    exchangeData={
+      brand:$("exBrand").value.trim(),
+      model_name:$("exModel").value.trim(),
+      variant:$("exVariant").value.trim(),
+      imei1:oldImei,
+      imei2:oldImei2,
+      color:$("exColor").value.trim(),
+      condition:$("exCondition").value,
+      display_condition:$("exDisplay").value.trim(),
+      battery_condition:$("exBattery").value.trim(),
+      notes:$("exNotes").value.trim()
+    };
   }
 
-  const billNo="HKS-"+Date.now();
-  const balance=total-paid;
-  const paymentStatus=balance===0?"PAID":paid>0?"PARTIAL":"DUE";
+  const confirmed=confirm(
+    "Confirm Sales Bill?\n"+
+    "Customer: "+customer+
+    "\nFinal Payable: ₹"+total.toFixed(2)+
+    "\nPaid: ₹"+paid.toFixed(2)+
+    (exchange?"\nExchange: ₹"+exchangeValue.toFixed(2):"")
+  );
+
+  if(!confirmed)return;
 
   btn.disabled=true;
   btn.textContent="SAVING...";
 
-  let saleId=null;
-
   try{
-    // 1. Save Sale
-    const {data:sale,error:saleError}=await db.from("sales").insert({
-      bill_no:billNo,
-      branch_id:branchId,
-      customer_name:customer,
-      customer_phone:phone,
-      bill_date:new Date().toISOString().slice(0,10),
-      subtotal:price,
-      discount:discount+exchangeValue,
-      grand_total:total,
-      payment_status:paymentStatus,
-      paid_amount:paid,
-      balance_amount:balance,
-      created_by:profile.id
-    }).select("id").single();
-
-    if(saleError)throw new Error("Sale Save Failed: "+saleError.message);
-    saleId=sale.id;
-
-    // 2. Save Sale Item
-    const {error:itemError}=await db.from("sale_items").insert({
-      sale_id:saleId,
-      inventory_unit_id:mobile.id,
-      item_description:"Mobile IMEI: "+(mobile.imei1||mobile.imei2||""),
-      quantity:1,
-      unit_price:price,
-      discount:discount+exchangeValue,
-      line_total:total
+    const {data,error}=await db.rpc("create_sales_bill",{
+      p_branch_id:branchId,
+      p_inventory_unit_id:mobile.id,
+      p_customer_name:customer,
+      p_customer_phone:phone,
+      p_price:price,
+      p_discount:discount,
+      p_exchange_value:exchangeValue,
+      p_paid:paid,
+      p_method:$("method").value,
+      p_exchange:exchangeData
     });
-    if(itemError)throw new Error("Sale Item Failed. Bill No: "+billNo+". "+itemError.message);
 
-    // 3. Save Exchange Mobile in QUARANTINE
-    if(exchange){
-      const {error:exError}=await db.from("exchange_units").insert({
-        branch_id:branchId,
-        sale_id:saleId,
-        brand:$("exBrand").value.trim()||null,
-        model_name:$("exModel").value.trim(),
-        variant:$("exVariant").value.trim()||null,
-        imei1:$("exImei").value.trim()||null,
-        imei2:$("exImei2").value.trim()||null,
-        color:$("exColor").value.trim()||null,
-        customer_name:customer,
-        customer_phone:phone,
-        condition:$("exCondition").value||null,
-        display_condition:$("exDisplay").value.trim()||null,
-        battery_condition:$("exBattery").value.trim()||null,
-        notes:$("exNotes").value.trim()||null,
-        exchange_value:exchangeValue,
-        status:"QUARANTINE"
-      });
-      if(exError)throw new Error("Exchange Save Failed. Bill No: "+billNo+". "+exError.message);
+    if(error)throw error;
+
+    if(!data || !data.success){
+      throw new Error("Sales function did not confirm success.");
     }
 
-    // 4. Record Payment
-    if(paid>0){
-      const {error:paymentError}=await db.from("payments").insert({
-        sale_id:saleId,
-        branch_id:branchId,
-        direction:"IN",
-        amount:paid,
-        method:$("method").value,
-        created_by:profile.id
-      });
-      if(paymentError)throw new Error("Payment Save Failed. Bill No: "+billNo+". "+paymentError.message);
-    }
-
-    // 5. Mark sold only after previous inserts succeed
-    const {error:stockError}=await db.from("inventory_units")
-      .update({status:"SOLD"})
-      .eq("id",mobile.id)
-      .eq("branch_id",branchId)
-      .eq("status","IN_STOCK");
-
-    if(stockError)throw new Error("Stock Update Failed. Bill No: "+billNo+". "+stockError.message);
-
-    message("SALES BILL SAVED SUCCESSFULLY\nBill No: "+billNo+
-      "\nFinal Payable: ₹"+total.toFixed(2)+
-      "\nPaid: ₹"+paid.toFixed(2)+
-      "\nBalance: ₹"+balance.toFixed(2)+
-      (exchange?"\nExchange Mobile Status: QUARANTINE":""),true);
+    message(
+      "SALES BILL SAVED SUCCESSFULLY\n"+
+      "Bill No: "+data.bill_no+
+      "\nFinal Payable: ₹"+Number(data.total).toFixed(2)+
+      "\nPaid: ₹"+Number(data.paid).toFixed(2)+
+      "\nBalance: ₹"+Number(data.balance).toFixed(2)+
+      (exchange?"\nExchange Status: QUARANTINE":"")+
+      "\nNew Mobile Status: SOLD",
+      true
+    );
 
     await loadStock();
+
     $("mobile").value="";
     updateMobile();
 
   }catch(error){
-    message("ERROR:\n"+error.message+
-      (saleId?"\nIMPORTANT: Sale record may already exist. Check Bill No: "+billNo:""));
+    message("SALES BILL FAILED:\n"+(error.message||String(error))+
+      "\nPlease check database before retrying.");
   }finally{
     btn.disabled=false;
     btn.textContent="SAVE SALES BILL";
@@ -416,4 +455,3 @@ start();
 </script>
 </body>
 </html>
-
