@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HK Mobile ERP - Party / Supplier</title>
+<style>
+:root{--green:#0b6555;--gold:#d9b765;--ink:#17332d;--muted:#6b7d77;--line:#e5ece8;--bg:#f4f7f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:#092f29;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:1px}.sub{font-size:11px;color:#d9c58e;margin-top:4px}
+header a{color:#fff;text-decoration:none;border:1px solid #67877e;padding:9px 12px;border-radius:8px;font-size:13px}
+main{max-width:1200px;margin:24px auto;padding:0 16px}
+h1{font-size:25px;margin:0 0 6px}.muted{color:var(--muted);font-size:13px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 5px 20px #143d3010}
+.panel h2{font-size:17px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:12px;color:#526760;font-weight:700}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d6e1dc;border-radius:8px;font:14px Arial;background:#fff;color:#17332d}
+textarea{min-height:75px;resize:vertical}
+.full{grid-column:1/-1}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+button{border:0;border-radius:8px;padding:11px 16px;background:var(--green);color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#e8f0ec;color:#24564a}
+button:disabled{opacity:.6;cursor:wait}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:#f7faf8;border:1px solid var(--line);padding:14px;border-radius:10px}
+.stat b{display:block;font-size:23px;margin-top:5px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{flex:1;min-width:220px}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:780px;font-size:13px}
+th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:#62756e;background:#f8faf9}
+.pill{padding:4px 8px;border-radius:20px;background:#e8f4ee;color:#17624d;font-size:11px;font-weight:bold}
+.inactive{background:#fcebea;color:#a33b35}
+.notice{padding:11px;border-radius:8px;margin-top:12px;font-size:13px;display:none;white-space:pre-wrap}
+.ok{display:block;background:#eaf7ef;color:#17613e}.err{display:block;background:#fff0ef;color:#a32d25}
+.smallbtn{padding:7px 10px;font-size:12px}
+@media(max-width:750px){.grid{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}main{margin:16px auto}.panel{padding:15px}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}header{padding:15px}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">HK MOBILE</div><div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div></div>
+ <a href="dashboard.html">← Dashboard</a>
+</header>
+<main>
+ <h1>Party / Supplier Master</h1>
+ <div class="muted">Manage suppliers, customers and party contact details</div>
+
+ <section class="panel">
+  <div class="stats">
+   <div class="stat"><span class="muted">Total Parties</span><b id="totalCount">—</b></div>
+   <div class="stat"><span class="muted">Suppliers</span><b id="supplierCount">—</b></div>
+   <div class="stat"><span class="muted">Customers</span><b id="customerCount">—</b></div>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2 id="formTitle">Add New Party</h2>
+  <form id="partyForm">
+   <input type="hidden" id="partyId">
+   <div class="grid">
+    <div class="field"><label>Party Type *</label>
+     <select id="partyType" required><option value="SUPPLIER">Supplier</option><option value="CUSTOMER">Customer</option><option value="BOTH">Both</option></select>
+    </div>
+    <div class="field"><label>Party / Company Name *</label><input id="name" required maxlength="120" placeholder="Enter party name"></div>
+    <div class="field"><label>Mobile Number</label><input id="phone" inputmode="tel" maxlength="15" placeholder="Mobile number"></div>
+    <div class="field"><label>Alternate Number</label><input id="alternatePhone" inputmode="tel" maxlength="15"></div>
+    <div class="field"><label>Email</label><input id="email" type="email" maxlength="150"></div>
+    <div class="field"><label>GSTIN</label><input id="gstin" maxlength="15" placeholder="GST number"></div>
+    <div class="field"><label>City</label><input id="city"></div>
+    <div class="field"><label>State</label><input id="state" value="Gujarat"></div>
+    <div class="field"><label>PIN Code</label><input id="pincode" inputmode="numeric" maxlength="6"></div>
+    <div class="field full"><label>Address</label><textarea id="address" placeholder="Full address"></textarea></div>
+    <div class="field"><label>Opening Balance (₹)</label><input id="openingBalance" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label>Opening Balance Type</label><select id="openingType"><option value="PAYABLE">We have to Pay (Payable)</option><option value="RECEIVABLE">We have to Receive (Receivable)</option></select></div>
+    <div class="field"><label>Status</label><select id="active"><option value="true">Active</option><option value="false">Inactive</option></select></div>
+    <div class="field full"><label>Notes</label><textarea id="notes" placeholder="Optional notes"></textarea></div>
+   </div>
+   <div class="actions">
+    <button id="saveBtn" type="submit">Save Party</button>
+    <button class="secondary" type="button" onclick="resetForm()">Clear Form</button>
+   </div>
+   <div id="message" class="notice"></div>
+  </form>
+ </section>
+
+ <section class="panel">
+  <h2>Party List</h2>
+  <div class="toolbar">
+   <input id="search" placeholder="Search name, mobile, GSTIN..." oninput="renderRows()">
+   <select id="typeFilter" onchange="renderRows()"><option value="ALL">All Types</option><option value="SUPPLIER">Supplier</option><option value="CUSTOMER">Customer</option><option value="BOTH">Both</option></select>
+   <select id="statusFilter" onchange="renderRows()"><option value="true">Active</option><option value="false">Inactive</option><option value="ALL">All Status</option></select>
+   <button type="button" class="secondary" onclick="loadParties()">↻ Refresh</button>
+  </div>
+  <div class="tablewrap">
+   <table><thead><tr><th>Party Code</th><th>Name</th><th>Type</th><th>Mobile</th><th>GSTIN</th><th>Opening Balance</th><th>Status</th><th>Action</th></tr></thead>
+   <tbody id="partyRows"><tr><td colspan="8">Loading...</td></tr></tbody></table>
+  </div>
+ </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null, parties=[];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>"₹ "+Number(v||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function showMessage(text,type="ok"){
+ const el=$("message");el.textContent=text;el.className="notice "+(type==="err"?"err":"ok");
+}
+async function checkLogin(){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session){location.replace("erp.html");return false;}
+ const {data:user,error:userError}=await db.from("users").select("id,role,is_active").eq("auth_user_id",data.session.user.id).single();
+ if(userError||!user||!user.is_active||user.role!=="OWNER"){
+  await db.auth.signOut();location.replace("erp.html");return false;
+ }
+ currentUser=user;return true;
+}
+async function loadParties(){
+ $("partyRows").innerHTML='<tr><td colspan="8">Loading...</td></tr>';
+ const {data,error}=await db.from("parties").select("*").order("name");
+ if(error){$("partyRows").innerHTML='<tr><td colspan="8">Unable to load parties</td></tr>';showMessage(error.message,"err");return;}
+ parties=data||[];updateStats();renderRows();
+}
+function updateStats(){
+ $("totalCount").textContent=parties.length;
+ $("supplierCount").textContent=parties.filter(p=>["SUPPLIER","BOTH"].includes(p.party_type)).length;
+ $("customerCount").textContent=parties.filter(p=>["CUSTOMER","BOTH"].includes(p.party_type)).length;
+}
+function renderRows(){
+ const term=$("search").value.trim().toLowerCase(), type=$("typeFilter").value, status=$("statusFilter").value;
+ const rows=parties.filter(p=>{
+  const match=[p.name,p.phone,p.gstin,p.party_code].some(v=>String(v||"").toLowerCase().includes(term));
+  return match&&(type==="ALL"||p.party_type===type)&&(status==="ALL"||String(p.is_active)===status);
+ });
+ $("partyRows").innerHTML=rows.length?rows.map(p=>`<tr>
+ <td>${esc(p.party_code||"—")}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.party_type)}</td>
+ <td>${esc(p.phone||"—")}</td><td>${esc(p.gstin||"—")}</td>
+ <td>${money(p.opening_balance)} <small>${esc(p.opening_balance_type)}</small></td>
+ <td><span class="pill ${p.is_active?"":"inactive"}">${p.is_active?"ACTIVE":"INACTIVE"}</span></td>
+ <td><button class="smallbtn secondary" onclick="editParty('${p.id}')">Edit</button></td></tr>`).join(""):'<tr><td colspan="8">No parties found</td></tr>';
+}
+function resetForm(){
+ $("partyForm").reset();$("partyId").value="";$("openingBalance").value="0";$("state").value="Gujarat";$("active").value="true";
+ $("formTitle").textContent="Add New Party";$("saveBtn").textContent="Save Party";$("message").className="notice";
+}
+function editParty(id){
+ const p=parties.find(x=>x.id===id);if(!p)return;
+ $("partyId").value=p.id;$("partyType").value=p.party_type;$("name").value=p.name||"";
+ $("phone").value=p.phone||"";$("alternatePhone").value=p.alternate_phone||"";
+ $("email").value=p.email||"";$("gstin").value=p.gstin||"";$("city").value=p.city||"";
+ $("state").value=p.state||"";$("pincode").value=p.pincode||"";$("address").value=p.address||"";
+ $("openingBalance").value=p.opening_balance||0;$("openingType").value=p.opening_balance_type||"PAYABLE";
+ $("active").value=String(p.is_active);$("notes").value=p.notes||"";
+ $("formTitle").textContent="Edit Party";$("saveBtn").textContent="Update Party";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+$("partyForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("saveBtn").disabled=true;
+ try{
+  const id=$("partyId").value;
+  const payload={
+   party_type:$("partyType").value,name:$("name").value.trim(),
+   phone:$("phone").value.trim()||null,alternate_phone:$("alternatePhone").value.trim()||null,
+   email:$("email").value.trim()||null,gstin:$("gstin").value.trim().toUpperCase()||null,
+   city:$("city").value.trim()||null,state:$("state").value.trim()||null,
+   pincode:$("pincode").value.trim()||null,address:$("address").value.trim()||null,
+   opening_balance:Number($("openingBalance").value||0),opening_balance_type:$("openingType").value,
+   is_active:$("active").value==="true",notes:$("notes").value.trim()||null,updated_at:new Date().toISOString()
+  };
+  if(!payload.name)throw new Error("Party name is required.");
+  if(payload.opening_balance<0)throw new Error("Opening balance cannot be negative.");
+  if(id){
+   const {error}=await db.from("parties").update(payload).eq("id",id);if(error)throw error;
+   showMessage("Party updated successfully.");
+  }else{
+   payload.created_by=currentUser.id;
+   const {error}=await db.from("parties").insert(payload);if(error)throw error;
+   showMessage("Party saved successfully.");
+  }
+  resetForm();await loadParties();
+ }catch(err){showMessage(err.message||"Save failed","err");}
+ finally{$("saveBtn").disabled=false;}
+});
+(async()=>{if(await checkLogin())await loadParties();})();
+</script>
+</body>
+</html>
