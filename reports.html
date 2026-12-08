@@ -1,0 +1,464 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK Mobile ERP - Reports</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7f6;color:#183b36;font-family:Arial,sans-serif}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;background:#073f38;color:white;padding:20px 14px;flex-shrink:0}
+.logo{font-size:24px;font-weight:bold;color:#e8c66a}
+.sub{font-size:11px;color:#d6e5df;margin:7px 0 22px}
+.nav a{display:block;padding:12px;margin:5px 0;color:#e4efeb;text-decoration:none;border-radius:8px;font-size:14px}
+.nav a.active,.nav a:hover{background:#17675a;color:#f3d47c}
+.main{flex:1;padding:24px;min-width:0}
+h1{margin:0;font-size:25px}
+.muted{font-size:13px;color:#71847e;margin-top:7px}
+.panel,.card{background:white;padding:18px;border-radius:12px;margin:17px 0;box-shadow:0 3px 14px #183b360c}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card small{color:#71847e}
+.num{font-size:21px;font-weight:bold;color:#0a5146;margin-top:10px}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+label{font-size:12px;font-weight:bold;display:block;margin-bottom:7px}
+input,select{width:100%;padding:11px;border:1px solid #d7e2de;border-radius:8px;background:white}
+button{padding:11px 17px;border:0;border-radius:8px;background:#0b6555;color:white;font-weight:bold;cursor:pointer}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.tab{background:#eaf2ef;color:#14584d}
+.tab.active{background:#0b6555;color:white}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px;font-size:13px}
+th,td{padding:11px 8px;text-align:left;border-bottom:1px solid #edf1ef}
+th{color:#71847e}
+.positive{color:#168052;font-weight:bold}
+.negative{color:#b42318;font-weight:bold}
+.status{padding:12px;background:#edf5f2;border-radius:8px;font-size:13px}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){
+.layout{display:block}.sidebar{width:100%;padding:13px}
+.nav{display:flex;overflow-x:auto;gap:3px}
+.nav a{white-space:nowrap}
+.main{padding:14px}
+.filters{grid-template-columns:1fr 1fr}
+.cards{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body style="visibility:hidden">
+
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">HK MOBILE</div>
+<div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div>
+<div class="nav">
+<a href="dashboard.html">▦ Dashboard</a>
+<a href="purchase.html">＋ Purchase</a>
+<a href="stock.html">▤ Stock Management</a>
+<a href="sales.html">▣ Sales / Billing</a>
+<a href="return.html">↩ Return Management</a>
+<a href="exchange.html">⇄ Exchange</a>
+<a href="payments.html">₹ Payment Management</a>
+<a class="active" href="reports.html">▤ Reports & Profit</a>
+</div>
+</aside>
+
+<main class="main">
+<h1>Business Reports & Profit</h1>
+<div class="muted">HK Mobile ERP | Branch-wise Financial Reports</div>
+
+<section class="panel">
+<h3>Report Filters</h3>
+<div class="filters">
+<div>
+<label>Branch</label>
+<select id="branch">
+<option value="ALL">All Branches</option>
+</select>
+</div>
+<div>
+<label>From Date</label>
+<input type="date" id="fromDate">
+</div>
+<div>
+<label>To Date</label>
+<input type="date" id="toDate">
+</div>
+<div style="display:flex;align-items:end">
+<button style="width:100%" onclick="loadReports()">Apply Filters</button>
+</div>
+</div>
+</section>
+
+<div class="cards">
+<div class="card"><small>Total Sales</small><div class="num" id="totalSales">—</div></div>
+<div class="card"><small>Total Purchase</small><div class="num" id="totalPurchase">—</div></div>
+<div class="card"><small>Device Gross Profit</small><div class="num" id="grossProfit">—</div></div>
+<div class="card"><small>Profit Margin</small><div class="num" id="profitMargin">—</div></div>
+<div class="card"><small>Customer Outstanding</small><div class="num" id="customerDue">—</div></div>
+<div class="card"><small>Supplier Outstanding</small><div class="num" id="supplierDue">—</div></div>
+<div class="card"><small>Payment Received</small><div class="num" id="received">—</div></div>
+<div class="card"><small>Supplier Payments</small><div class="num" id="supplierPaid">—</div></div>
+</div>
+
+<section class="panel">
+<h3>Sales & Purchase Summary</h3>
+<div class="tabs">
+<button class="tab active" id="salesTab" onclick="showTable('sales')">Sales Report</button>
+<button class="tab" id="purchaseTab" onclick="showTable('purchase')">Purchase Report</button>
+</div>
+<div class="tablewrap">
+<table>
+<thead id="summaryHead"></thead>
+<tbody id="summaryBody"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h3>Payment Collection Report</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Date</th><th>Type</th><th>Reference</th><th>Method</th><th>Amount</th></tr>
+</thead>
+<tbody id="paymentBody"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h3>Device-wise Gross Profit</h3>
+<div class="muted">Only sold devices with linked inventory purchase cost are included.</div>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Device</th><th>Quantity</th><th>Sales Value</th><th>Purchase Cost</th><th>Gross Profit</th>
+</tr>
+</thead>
+<tbody id="profitBody"></tbody>
+</table>
+</div>
+</section>
+
+<section class="panel">
+<h3>Branch-wise Financial Summary</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Branch</th><th>Sales</th><th>Purchase</th><th>Gross Profit</th><th>Customer Due</th><th>Supplier Due</th></tr>
+</thead>
+<tbody id="branchBody"></tbody>
+</table>
+</div>
+</section>
+
+<div class="status" id="status">Loading reports...</div>
+<div class="muted" id="updated"></div>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let branches=[],sales=[],purchases=[],payments=[],items=[],inventory=[];
+let tableMode="sales";
+
+const $=id=>document.getElementById(id);
+
+function money(v){
+ return "₹ "+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+function sum(rows,key){
+ return rows.reduce((a,x)=>a+Number(x[key]||0),0);
+}
+function dateKey(d){
+ return d?String(d).slice(0,10):"";
+}
+function inRange(date){
+ const d=dateKey(date);
+ return d>= $("fromDate").value && d<= $("toDate").value;
+}
+function branchMatch(row,branchId){
+ return branchId==="ALL"||row.branch_id===branchId;
+}
+
+async function checkLogin(){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session){
+  location.replace("erp.html");return false;
+ }
+ const uid=data.session.user.id;
+ const {data:user,error:userError}=await db.from("users")
+  .select("role,is_active")
+  .eq("auth_user_id",uid).single();
+
+ if(userError||!user||user.role!=="OWNER"||!user.is_active){
+  await db.auth.signOut();
+  location.replace("erp.html");return false;
+ }
+ return true;
+}
+
+async function loadBaseData(){
+ const results=await Promise.all([
+  db.from("branches").select("id,code,name").eq("is_active",true),
+  db.from("sales").select("id,bill_no,branch_id,customer_name,grand_total,paid_amount,balance_amount,bill_date,created_at"),
+  db.from("purchases").select("id,purchase_no,branch_id,supplier_name,total_amount,paid_amount,balance_amount,purchase_date,created_at"),
+  db.from("payments").select("id,sale_id,purchase_id,branch_id,direction,amount,method,reference_no,paid_at").order("paid_at",{ascending:false}).limit(3000),
+  db.from("sale_items").select("id,sale_id,inventory_unit_id,item_description,quantity,unit_price,discount,line_total"),
+  db.from("inventory_units").select("id,purchase_cost,product_model_id,imei1,imei2,status")
+ ]);
+
+ for(let i=0;i<results.length;i++){
+  if(results[i].error)throw results[i].error;
+ }
+
+ branches=results[0].data||[];
+ sales=results[1].data||[];
+ purchases=results[2].data||[];
+ payments=results[3].data||[];
+ items=results[4].data||[];
+ inventory=results[5].data||[];
+
+ $("branch").innerHTML='<option value="ALL">All Branches</option>'+
+  branches.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("");
+}
+
+function getFiltered(){
+ const branchId=$("branch").value;
+ return {
+  s:sales.filter(x=>branchMatch(x,branchId)&&inRange(x.bill_date)),
+  p:purchases.filter(x=>branchMatch(x,branchId)&&inRange(x.purchase_date)),
+  pay:payments.filter(x=>branchMatch(x,branchId)&&inRange(x.paid_at)),
+  allS:sales.filter(x=>branchMatch(x,branchId)),
+  allP:purchases.filter(x=>branchMatch(x,branchId))
+ };
+}
+
+function renderCards(data){
+ const salesTotal=sum(data.s,"grand_total");
+ const purchaseTotal=sum(data.p,"total_amount");
+
+ const soldItems=items.filter(item=>
+  data.s.some(s=>s.id===item.sale_id)
+ );
+
+ let cost=0,profitSales=0,linkedCount=0;
+ soldItems.forEach(item=>{
+  const unit=inventory.find(x=>x.id===item.inventory_unit_id);
+  if(!unit)return;
+  const qty=Number(item.quantity||1);
+  const saleValue=Number(item.line_total||0);
+  cost+=Number(unit.purchase_cost||0)*qty;
+  profitSales+=saleValue;
+  linkedCount++;
+ });
+
+ const profit=profitSales-cost;
+ const margin=profitSales>0?(profit/profitSales)*100:0;
+
+ $("totalSales").textContent=money(salesTotal);
+ $("totalPurchase").textContent=money(purchaseTotal);
+ $("grossProfit").textContent=money(profit);
+ $("profitMargin").textContent=margin.toFixed(1)+"%";
+
+ $("customerDue").textContent=money(sum(data.allS,"balance_amount"));
+ $("supplierDue").textContent=money(sum(data.allP,"balance_amount"));
+
+ $("received").textContent=money(sum(
+  data.pay.filter(x=>x.direction==="IN"),"amount"
+ ));
+ $("supplierPaid").textContent=money(sum(
+  data.pay.filter(x=>x.direction==="OUT"),"amount"
+ ));
+
+ return {profit,cost,profitSales,linkedCount};
+}
+
+function renderSales(data){
+ $("summaryHead").innerHTML=`<tr>
+ <th>Date</th><th>Bill No.</th><th>Customer</th><th>Total</th><th>Paid</th><th>Balance</th>
+ </tr>`;
+ $("summaryBody").innerHTML=data.s.map(x=>`
+ <tr>
+ <td>${esc(dateKey(x.bill_date))}</td>
+ <td>${esc(x.bill_no)}</td>
+ <td>${esc(x.customer_name)}</td>
+ <td>${money(x.grand_total)}</td>
+ <td>${money(x.paid_amount)}</td>
+ <td>${money(x.balance_amount)}</td>
+ </tr>`).join("")||'<tr><td colspan="6">No sales found</td></tr>';
+}
+
+function renderPurchases(data){
+ $("summaryHead").innerHTML=`<tr>
+ <th>Date</th><th>Purchase No.</th><th>Supplier</th><th>Total</th><th>Paid</th><th>Balance</th>
+ </tr>`;
+ $("summaryBody").innerHTML=data.p.map(x=>`
+ <tr>
+ <td>${esc(dateKey(x.purchase_date))}</td>
+ <td>${esc(x.purchase_no)}</td>
+ <td>${esc(x.supplier_name)}</td>
+ <td>${money(x.total_amount)}</td>
+ <td>${money(x.paid_amount)}</td>
+ <td>${money(x.balance_amount)}</td>
+ </tr>`).join("")||'<tr><td colspan="6">No purchases found</td></tr>';
+}
+
+function showTable(type){
+ tableMode=type;
+ $("salesTab").classList.toggle("active",type==="sales");
+ $("purchaseTab").classList.toggle("active",type==="purchase");
+ const data=getFiltered();
+ if(type==="sales")renderSales(data);
+ else renderPurchases(data);
+}
+
+function renderPayments(data){
+ $("paymentBody").innerHTML=data.pay.map(p=>{
+  let ref=p.reference_no||"—";
+  if(p.sale_id){
+   const s=sales.find(x=>x.id===p.sale_id);
+   if(s)ref=s.bill_no+" / "+s.customer_name;
+  }
+  if(p.purchase_id){
+   const x=purchases.find(x=>x.id===p.purchase_id);
+   if(x)ref=x.purchase_no+" / "+x.supplier_name;
+  }
+  return `<tr>
+   <td>${esc(dateKey(p.paid_at))}</td>
+   <td>${p.direction==="IN"?"Customer Receipt":"Supplier Payment"}</td>
+   <td>${esc(ref)}</td>
+   <td>${esc(p.method)}</td>
+   <td>${money(p.amount)}</td>
+  </tr>`;
+ }).join("")||'<tr><td colspan="5">No payments found</td></tr>';
+}
+
+function renderProfit(data){
+ const itemRows=items.filter(item=>
+  data.s.some(s=>s.id===item.sale_id)
+ );
+
+ const grouped={};
+ itemRows.forEach(item=>{
+  const unit=inventory.find(x=>x.id===item.inventory_unit_id);
+  if(!unit)return;
+
+  const name=item.item_description||"Device";
+  const qty=Number(item.quantity||1);
+  const sale=Number(item.line_total||0);
+  const cost=Number(unit.purchase_cost||0)*qty;
+
+  if(!grouped[name])grouped[name]={qty:0,sale:0,cost:0};
+  grouped[name].qty+=qty;
+  grouped[name].sale+=sale;
+  grouped[name].cost+=cost;
+ });
+
+ $("profitBody").innerHTML=Object.entries(grouped).map(([name,x])=>{
+  const profit=x.sale-x.cost;
+  return `<tr>
+   <td>${esc(name)}</td>
+   <td>${x.qty}</td>
+   <td>${money(x.sale)}</td>
+   <td>${money(x.cost)}</td>
+   <td class="${profit>=0?"positive":"negative"}">${money(profit)}</td>
+  </tr>`;
+ }).join("")||'<tr><td colspan="5">No linked sold-device cost records found</td></tr>';
+}
+
+function renderBranches(){
+ const branchId=$("branch").value;
+ const rows=branches.filter(b=>branchId==="ALL"||b.id===branchId);
+
+ $("branchBody").innerHTML=rows.map(b=>{
+  const s=sales.filter(x=>x.branch_id===b.id&&inRange(x.bill_date));
+  const p=purchases.filter(x=>x.branch_id===b.id&&inRange(x.purchase_date));
+
+  const saleIds=s.map(x=>x.id);
+  const branchItems=items.filter(x=>saleIds.includes(x.sale_id));
+
+  let profit=0;
+  branchItems.forEach(item=>{
+   const unit=inventory.find(x=>x.id===item.inventory_unit_id);
+   if(unit){
+    profit+=Number(item.line_total||0)-
+      Number(unit.purchase_cost||0)*Number(item.quantity||1);
+   }
+  });
+
+  const allS=sales.filter(x=>x.branch_id===b.id);
+  const allP=purchases.filter(x=>x.branch_id===b.id);
+
+  return `<tr>
+   <td>${esc(b.name)}</td>
+   <td>${money(sum(s,"grand_total"))}</td>
+   <td>${money(sum(p,"total_amount"))}</td>
+   <td>${money(profit)}</td>
+   <td>${money(sum(allS,"balance_amount"))}</td>
+   <td>${money(sum(allP,"balance_amount"))}</td>
+  </tr>`;
+ }).join("")||'<tr><td colspan="6">No branch data</td></tr>';
+}
+
+async function loadReports(){
+ try{
+  $("status").textContent="Loading reports...";
+  const data=getFiltered();
+  const result=renderCards(data);
+  showTable(tableMode);
+  renderPayments(data);
+  renderProfit(data);
+  renderBranches();
+
+  $("status").textContent=
+   "Reports loaded. Linked device cost records: "+result.linkedCount+
+   ". Profit is gross device profit before returns and overheads.";
+
+  $("updated").textContent="Last Updated: "+new Date().toLocaleString("en-IN");
+ }catch(error){
+  console.error(error);
+  $("status").textContent="Report Error: "+error.message;
+  $("status").style.color="#b42318";
+ }
+}
+
+async function start(){
+ try{
+  const ok=await checkLogin();
+  if(!ok)return;
+
+  const today=new Date();
+  const first=new Date(today.getFullYear(),today.getMonth(),1);
+
+  const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+  $("fromDate").value=fmt(first);
+  $("toDate").value=fmt(today);
+
+  await loadBaseData();
+  await loadReports();
+  document.body.style.visibility="visible";
+ }catch(error){
+  document.body.style.visibility="visible";
+  $("status").textContent="Loading Error: "+error.message;
+  $("status").style.color="#b42318";
+  console.error(error);
+ }
+}
+start();
+</script>
+</body>
+</html>
