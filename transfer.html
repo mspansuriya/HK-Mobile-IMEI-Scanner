@@ -1,0 +1,513 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK Mobile - Branch Transfer</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;font-family:Arial,sans-serif;color:#172033}
+header{background:#111827;color:white;padding:18px}
+header h2{margin:0}
+main{max-width:1000px;margin:20px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:13px;margin-bottom:15px;box-shadow:0 2px 10px #0000000d}
+label{display:block;font-weight:bold;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd2dc;border-radius:8px;font-size:15px}
+button{padding:12px 17px;border:0;border-radius:8px;background:#111827;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.primary{background:#087b45}
+.scan{background:#2459a6}
+.danger{background:#b42318}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.unit{border:1px solid #e0e4eb;border-radius:9px;padding:12px;margin:9px 0}
+.unit label{display:flex;gap:10px;align-items:flex-start;margin:0}
+.unit input{width:auto;margin-top:4px}
+.small{font-size:13px;color:#667085}
+#reader{max-width:450px;margin:12px auto}
+#message{padding:12px;border-radius:8px;margin:10px 0;display:none}
+.success{background:#dcfce7;color:#166534}
+.error{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse}
+td,th{padding:10px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+<header>
+  <h2>HK MOBILE</h2>
+  <div>Branch Stock Transfer</div>
+</header>
+
+<main>
+
+<div class="card">
+  <h3>1. Branch Selection</h3>
+
+  <div class="row">
+    <div>
+      <label>From Branch</label>
+      <select id="fromBranch"></select>
+    </div>
+    <div>
+      <label>To Branch</label>
+      <select id="toBranch"></select>
+    </div>
+  </div>
+
+  <label>Transfer Notes</label>
+  <textarea id="notes" rows="2" placeholder="Optional notes"></textarea>
+</div>
+
+<div class="card">
+  <h3>2. Select Mobile Stock</h3>
+
+  <label>Search IMEI / Model</label>
+  <input id="search" placeholder="Enter IMEI or model name"
+         oninput="renderStock()">
+
+  <button class="scan" onclick="startScanner()">
+    Scan IMEI
+  </button>
+
+  <div id="reader"></div>
+
+  <div id="stockCount" class="small"></div>
+  <div id="stockList">Loading stock...</div>
+
+  <button onclick="selectAll()">Select All Visible</button>
+  <button onclick="clearSelection()">Clear Selection</button>
+</div>
+
+<div class="card">
+  <h3>3. Dispatch Transfer</h3>
+  <p id="selectedCount">0 Mobiles Selected</p>
+
+  <button class="primary" id="dispatchBtn"
+          onclick="dispatchTransfer()">
+    DISPATCH STOCK
+  </button>
+
+  <div id="message"></div>
+</div>
+
+<div class="card">
+  <h3>4. Transfer History</h3>
+  <button onclick="loadHistory()">Refresh History</button>
+  <div id="history">Loading...</div>
+</div>
+
+</main>
+
+<script>
+const SUPABASE_URL =
+"https://getcbqzmvdibvcgjaaxb.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let branches = [];
+let stock = [];
+let selected = new Set();
+let scanner = null;
+
+function showMessage(message, type="success") {
+  const box = document.getElementById("message");
+  box.style.display = "block";
+  box.className = type;
+  box.textContent = message;
+}
+
+async function initialize() {
+  try {
+    const {data:{session},error} =
+      await db.auth.getSession();
+
+    if(error) throw error;
+
+    if(!session) {
+      location.href = "erp.html";
+      return;
+    }
+
+    const {data:user,error:userError} = await db
+      .from("users")
+      .select("id,role,is_active")
+      .eq("auth_user_id",session.user.id)
+      .single();
+
+    if(userError) throw userError;
+
+    if(!user || user.role !== "OWNER" || !user.is_active) {
+      throw new Error("Owner access required");
+    }
+
+    currentUser = user;
+
+    await loadBranches();
+    await loadStock();
+    await loadHistory();
+
+  } catch(error) {
+    showMessage(error.message,"error");
+  }
+}
+
+async function loadBranches() {
+  const {data,error} = await db
+    .from("branches")
+    .select("id,code,name,is_active")
+    .eq("is_active",true)
+    .order("code");
+
+  if(error) throw error;
+
+  branches = data || [];
+
+  const from = document.getElementById("fromBranch");
+  const to = document.getElementById("toBranch");
+
+  from.innerHTML = "";
+  to.innerHTML = "";
+
+  branches.forEach(branch => {
+    const a = document.createElement("option");
+    a.value = branch.id;
+    a.textContent = branch.name;
+    from.appendChild(a);
+
+    const b = document.createElement("option");
+    b.value = branch.id;
+    b.textContent = branch.name;
+    to.appendChild(b);
+  });
+
+  if(branches.length > 1) to.selectedIndex = 1;
+
+  from.onchange = loadStock;
+  to.onchange = updateSelection;
+}
+
+async function loadStock() {
+  const branchId = document.getElementById("fromBranch").value;
+
+  if(!branchId) return;
+
+  document.getElementById("stockList").textContent =
+    "Loading stock...";
+
+  const {data,error} = await db
+    .from("inventory_units")
+    .select(`
+      id,
+      branch_id,
+      imei1,
+      imei2,
+      serial_number,
+      color,
+      status,
+      product_models (
+        brand,
+        model_name,
+        variant
+      )
+    `)
+    .eq("branch_id",branchId)
+    .eq("status","IN_STOCK")
+    .order("created_at",{ascending:false});
+
+  if(error) {
+    showMessage(error.message,"error");
+    return;
+  }
+
+  stock = data || [];
+  selected.clear();
+  renderStock();
+  updateSelection();
+}
+
+function renderStock() {
+  const query = document.getElementById("search")
+    .value.trim().toLowerCase();
+
+  const filtered = stock.filter(item => {
+    const model = item.product_models || {};
+    const text = [
+      item.imei1,
+      item.imei2,
+      item.serial_number,
+      item.color,
+      model.brand,
+      model.model_name,
+      model.variant
+    ].join(" ").toLowerCase();
+
+    return text.includes(query);
+  });
+
+  document.getElementById("stockCount").textContent =
+    "Available Stock: " + stock.length +
+    " | Showing: " + filtered.length;
+
+  const list = document.getElementById("stockList");
+  list.innerHTML = "";
+
+  if(!filtered.length) {
+    list.textContent = "No available stock in this branch.";
+    return;
+  }
+
+  filtered.forEach(item => {
+    const model = item.product_models || {};
+    const div = document.createElement("div");
+    div.className = "unit";
+
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.checked = selected.has(item.id);
+
+    checkbox.onchange = () => {
+      if(checkbox.checked) selected.add(item.id);
+      else selected.delete(item.id);
+
+      updateSelection();
+    };
+
+    const details = document.createElement("div");
+
+    const title = document.createElement("strong");
+    title.textContent =
+      [model.brand,model.model_name,model.variant]
+      .filter(Boolean).join(" ") || "Mobile";
+
+    const info = document.createElement("div");
+    info.className = "small";
+    info.textContent =
+      "IMEI 1: " + (item.imei1 || "-") +
+      " | IMEI 2: " + (item.imei2 || "-") +
+      " | Color: " + (item.color || "-");
+
+    details.appendChild(title);
+    details.appendChild(document.createElement("br"));
+    details.appendChild(info);
+
+    label.appendChild(checkbox);
+    label.appendChild(details);
+    div.appendChild(label);
+    list.appendChild(div);
+  });
+}
+
+function updateSelection() {
+  document.getElementById("selectedCount").textContent =
+    selected.size + " Mobiles Selected";
+
+  const from = document.getElementById("fromBranch").value;
+  const to = document.getElementById("toBranch").value;
+
+  document.getElementById("dispatchBtn").disabled =
+    selected.size === 0 || !from || !to || from === to;
+}
+
+function selectAll() {
+  const query = document.getElementById("search")
+    .value.trim().toLowerCase();
+
+  stock.forEach(item => {
+    const model = item.product_models || {};
+    const text = [
+      item.imei1,item.imei2,item.serial_number,
+      item.color,model.brand,model.model_name,model.variant
+    ].join(" ").toLowerCase();
+
+    if(text.includes(query)) selected.add(item.id);
+  });
+
+  renderStock();
+  updateSelection();
+}
+
+function clearSelection() {
+  selected.clear();
+  renderStock();
+  updateSelection();
+}
+
+async function startScanner() {
+  try {
+    if(!scanner) {
+      scanner = new Html5Qrcode("reader");
+    }
+
+    await scanner.start(
+      {facingMode:"environment"},
+      {fps:10,qrbox:{width:250,height:150}},
+      async decodedText => {
+        document.getElementById("search").value =
+          decodedText.trim();
+
+        renderStock();
+
+        const item = stock.find(x =>
+          x.imei1 === decodedText.trim() ||
+          x.imei2 === decodedText.trim()
+        );
+
+        if(item) {
+          selected.add(item.id);
+          renderStock();
+          updateSelection();
+        }
+
+        await scanner.stop();
+      },
+      () => {}
+    );
+  } catch(error) {
+    showMessage("Camera Error: " + error.message,"error");
+  }
+}
+
+async function dispatchTransfer() {
+  const from = document.getElementById("fromBranch").value;
+  const to = document.getElementById("toBranch").value;
+
+  if(!from || !to || from === to) {
+    showMessage("Select different source and destination branches.","error");
+    return;
+  }
+
+  if(selected.size === 0) {
+    showMessage("Select at least one mobile.","error");
+    return;
+  }
+
+  const fromName = branches.find(x => x.id === from)?.name;
+  const toName = branches.find(x => x.id === to)?.name;
+
+  const confirmed = confirm(
+    "Dispatch " + selected.size + " mobiles?\n\n" +
+    fromName + " → " + toName +
+    "\n\nDestination stock will update immediately."
+  );
+
+  if(!confirmed) return;
+
+  const button = document.getElementById("dispatchBtn");
+  button.disabled = true;
+  button.textContent = "PROCESSING...";
+
+  try {
+    const {data,error} = await db.rpc(
+      "dispatch_branch_transfer",
+      {
+        p_from_branch_id:from,
+        p_to_branch_id:to,
+        p_inventory_unit_ids:Array.from(selected),
+        p_notes:document.getElementById("notes").value.trim() || null
+      }
+    );
+
+    if(error) throw error;
+
+    selected.clear();
+    document.getElementById("notes").value = "";
+    document.getElementById("search").value = "";
+
+    showMessage(
+      "Transfer Dispatched Successfully. Transfer ID: " + data,
+      "success"
+    );
+
+    await loadStock();
+    await loadHistory();
+
+  } catch(error) {
+    showMessage("Transfer Failed: " + error.message,"error");
+  } finally {
+    button.textContent = "DISPATCH STOCK";
+    updateSelection();
+  }
+}
+
+async function loadHistory() {
+  const box = document.getElementById("history");
+  box.textContent = "Loading history...";
+
+  const {data,error} = await db
+    .from("branch_transfers")
+    .select(`
+      id,
+      transfer_no,
+      from_branch_id,
+      to_branch_id,
+      status,
+      dispatched_at
+    `)
+    .order("dispatched_at",{ascending:false})
+    .limit(50);
+
+  if(error) {
+    box.textContent = error.message;
+    return;
+  }
+
+  if(!data || !data.length) {
+    box.textContent = "No transfer history available.";
+    return;
+  }
+
+  const table = document.createElement("table");
+  const head = document.createElement("tr");
+
+  ["Transfer No","From","To","Status","Date"].forEach(t => {
+    const th = document.createElement("th");
+    th.textContent = t;
+    head.appendChild(th);
+  });
+
+  table.appendChild(head);
+
+  data.forEach(item => {
+    const tr = document.createElement("tr");
+
+    const from = branches.find(x => x.id === item.from_branch_id);
+    const to = branches.find(x => x.id === item.to_branch_id);
+
+    [
+      item.transfer_no,
+      from?.code || "-",
+      to?.code || "-",
+      item.status,
+      new Date(item.dispatched_at).toLocaleString()
+    ].forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
+
+    table.appendChild(tr);
+  });
+
+  box.innerHTML = "";
+  box.appendChild(table);
+}
+
+initialize();
+</script>
+</body>
+</html>
