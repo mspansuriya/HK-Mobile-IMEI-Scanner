@@ -1,0 +1,446 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK Mobile ERP - Return Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7f6;color:#183b36;font-family:Arial,sans-serif}
+header{background:#073f38;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h2{margin:0;color:#e8c66a}
+header a{color:white;text-decoration:none}
+main{max-width:1100px;margin:22px auto;padding:0 15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button{border:0;border-radius:8px;padding:12px 16px;background:#0b6658;color:white;cursor:pointer;font-weight:bold}
+button.secondary{background:#e5efeb;color:#14584d}
+button.danger{background:#a63c36}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:white;padding:20px;border-radius:13px;margin-bottom:18px;box-shadow:0 3px 14px #183b360c}
+h3{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d7e2de;border-radius:8px;background:white;font-size:14px}
+textarea{min-height:75px;resize:vertical}
+.field{margin-bottom:14px}
+.full{grid-column:1/-1}
+.notice{padding:12px;border-radius:8px;background:#edf5f2;margin:12px 0;font-size:13px}
+.error{background:#fff0ef;color:#a22b25}
+.success{background:#e5f5eb;color:#176a42}
+.item{border:1px solid #e3ebe7;padding:14px;border-radius:10px;margin:10px 0}
+.item p{font-size:13px;margin:7px 0}
+.item button{margin:5px 5px 0 0}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #edf1ef}
+.tablewrap{overflow-x:auto}
+#status{white-space:pre-wrap}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.full{grid-column:auto}main{margin:14px auto}.panel{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h2>HK MOBILE ERP</h2>
+    <small>RETURN MANAGEMENT</small>
+  </div>
+  <a href="dashboard.html">← Dashboard</a>
+</header>
+
+<main>
+  <div id="status" class="notice">Checking login...</div>
+
+  <div class="panel">
+    <div class="grid">
+      <div class="field">
+        <label>Selected Receiving Branch</label>
+        <select id="branch"></select>
+      </div>
+      <div class="field">
+        <label>Logged In User</label>
+        <input id="userRole" readonly>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button onclick="showTab('entry')">＋ Return Entry</button>
+    <button class="secondary" onclick="showTab('qc')">QC Approval</button>
+    <button class="secondary" onclick="showTab('repair')">Repair Complete</button>
+  </div>
+
+  <section id="entry" class="panel">
+    <h3>New Mobile Return</h3>
+    <form id="returnForm">
+      <div class="grid">
+        <div class="field">
+          <label>Original Sales Bill Number *</label>
+          <input id="billNo" required placeholder="Enter original bill number">
+        </div>
+        <div class="field">
+          <label>Mobile IMEI *</label>
+          <input id="imei" required maxlength="15" placeholder="Enter IMEI">
+        </div>
+        <div class="field">
+          <label>Return Type *</label>
+          <select id="returnType" required>
+            <option value="CUSTOMER_RETURN">Customer Return</option>
+            <option value="REPLACEMENT">Replacement</option>
+            <option value="REFUND">Refund</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Refund Amount (₹)</label>
+          <input id="refundAmount" type="number" min="0" step="0.01" value="0">
+        </div>
+        <div class="field full">
+          <label>Return Reason *</label>
+          <textarea id="reason" required placeholder="Enter return reason"></textarea>
+        </div>
+        <div class="field full">
+          <label>Notes</label>
+          <textarea id="notes" placeholder="Additional notes (optional)"></textarea>
+        </div>
+      </div>
+      <button id="submitReturn" type="submit">Submit Return</button>
+    </form>
+  </section>
+
+  <section id="qc" class="panel hidden">
+    <h3>Pending QC Approval</h3>
+    <button class="secondary" onclick="loadReturns()">↻ Refresh</button>
+    <div id="qcList">Loading...</div>
+  </section>
+
+  <section id="repair" class="panel hidden">
+    <h3>Repair Pending List</h3>
+    <button class="secondary" onclick="loadRepairs()">↻ Refresh</button>
+    <div id="repairList">Loading...</div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+let branches=[];
+
+function message(text,type="notice"){
+  const el=document.getElementById("status");
+  el.className="notice "+type;
+  el.textContent=text;
+}
+
+function showTab(tab){
+  ["entry","qc","repair"].forEach(id=>{
+    document.getElementById(id).classList.toggle("hidden",id!==tab);
+  });
+  if(tab==="qc") loadReturns();
+  if(tab==="repair") loadRepairs();
+}
+
+async function init(){
+  try{
+    const {data:{session},error}=await db.auth.getSession();
+    if(error || !session){
+      location.replace("erp.html");
+      return;
+    }
+
+    const {data:user,error:userError}=await db
+      .from("users")
+      .select("id,role,is_active,full_name")
+      .eq("auth_user_id",session.user.id)
+      .single();
+
+    if(userError || !user || !user.is_active ||
+       !["OWNER","MANAGER"].includes(user.role)){
+      message("Access denied. Active Owner or Manager login required.","error");
+      return;
+    }
+
+    currentUser=user;
+    document.getElementById("userRole").value=
+      user.full_name+" ("+user.role+")";
+
+    const {data:branchData,error:branchError}=await db
+      .from("branches")
+      .select("id,code,name")
+      .eq("is_active",true)
+      .order("name");
+
+    if(branchError) throw branchError;
+
+    branches=branchData||[];
+
+    let allowedBranches=branches;
+
+    if(user.role==="MANAGER"){
+      const {data:access,error:accessError}=await db
+        .from("user_branch_access")
+        .select("branch_id")
+        .eq("user_id",user.id);
+
+      if(accessError) throw accessError;
+
+      const ids=(access||[]).map(x=>x.branch_id);
+      allowedBranches=branches.filter(b=>ids.includes(b.id));
+    }
+
+    const select=document.getElementById("branch");
+    select.innerHTML="";
+
+    allowedBranches.forEach(b=>{
+      const option=document.createElement("option");
+      option.value=b.id;
+      option.textContent=b.name+" ("+b.code+")";
+      select.appendChild(option);
+    });
+
+    if(!allowedBranches.length){
+      throw new Error("No branch access assigned to this user.");
+    }
+
+    document.body.style.visibility="visible";
+    message("Return Management connected. Ready.","success");
+  }catch(e){
+    console.error(e);
+    message("Setup Error: "+e.message,"error");
+    document.body.style.visibility="visible";
+  }
+}
+
+document.getElementById("returnForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+
+  const btn=document.getElementById("submitReturn");
+  btn.disabled=true;
+
+  try{
+    const billNo=document.getElementById("billNo").value.trim();
+    const imei=document.getElementById("imei").value.trim();
+    const branchId=document.getElementById("branch").value;
+    const refund=Number(document.getElementById("refundAmount").value||0);
+
+    if(!/^\d{15}$/.test(imei)){
+      throw new Error("IMEI must contain exactly 15 digits.");
+    }
+    if(refund<0 || !Number.isFinite(refund)){
+      throw new Error("Invalid refund amount.");
+    }
+
+    message("Checking original sales bill...");
+
+    const {data:sale,error:saleError}=await db
+      .from("sales")
+      .select("id,bill_no")
+      .eq("bill_no",billNo)
+      .maybeSingle();
+
+    if(saleError) throw saleError;
+    if(!sale) throw new Error("Original sales bill not found.");
+
+    const {data:items,error:itemError}=await db
+      .from("sale_items")
+      .select("inventory_unit_id")
+      .eq("sale_id",sale.id);
+
+    if(itemError) throw itemError;
+    if(!items || !items.length) throw new Error("No items found in this bill.");
+
+    const ids=items.map(x=>x.inventory_unit_id).filter(Boolean);
+    if(!ids.length) throw new Error("No inventory-linked item found in this bill.");
+
+    const {data:unit,error:unitError}=await db
+      .from("inventory_units")
+      .select("id,imei1,imei2,status")
+      .in("id",ids)
+      .or("imei1.eq."+imei+",imei2.eq."+imei)
+      .maybeSingle();
+
+    if(unitError) throw unitError;
+    if(!unit) throw new Error("This IMEI does not belong to the entered bill.");
+    if(unit.status!=="SOLD") throw new Error("This mobile is not currently SOLD.");
+
+    message("Submitting return...");
+
+    const {data,error}=await db.rpc("create_mobile_return",{
+      p_original_bill_no:billNo,
+      p_inventory_unit_id:unit.id,
+      p_received_branch_id:branchId,
+      p_return_type:document.getElementById("returnType").value,
+      p_return_reason:document.getElementById("reason").value.trim(),
+      p_refund_amount:refund,
+      p_notes:document.getElementById("notes").value.trim()||null
+    });
+
+    if(error) throw error;
+
+    message("Return submitted successfully.\n"+JSON.stringify(data,null,2),"success");
+    document.getElementById("returnForm").reset();
+    await loadReturns();
+
+  }catch(err){
+    console.error(err);
+    message("Return Error: "+err.message,"error");
+  }finally{
+    btn.disabled=false;
+  }
+});
+
+async function loadReturns(){
+  const box=document.getElementById("qcList");
+  box.textContent="Loading...";
+
+  const {data,error}=await db
+    .from("sales_returns")
+    .select("*")
+    .eq("qc_status","QUARANTINE")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent="Error: "+error.message;
+    return;
+  }
+
+  if(!data || !data.length){
+    box.textContent="No pending QC returns.";
+    return;
+  }
+
+  box.innerHTML="";
+
+  data.forEach(r=>{
+    const div=document.createElement("div");
+    div.className="item";
+
+    const title=document.createElement("b");
+    title.textContent="Return: "+r.return_no;
+    div.appendChild(title);
+
+    const detail=document.createElement("p");
+    detail.textContent="Bill: "+r.original_bill_no+
+      " | Customer: "+(r.customer_name||"")+
+      " | Phone: "+(r.customer_phone||"")+
+      " | Type: "+r.return_type;
+    div.appendChild(detail);
+
+    const reason=document.createElement("p");
+    reason.textContent="Reason: "+r.return_reason;
+    div.appendChild(reason);
+
+    const pass=document.createElement("button");
+    pass.textContent="QC PASS";
+    pass.onclick=()=>processQC(r.id,true);
+    div.appendChild(pass);
+
+    const fail=document.createElement("button");
+    fail.textContent="QC FAIL → REPAIR";
+    fail.className="danger";
+    fail.onclick=()=>processQC(r.id,false);
+    div.appendChild(fail);
+
+    box.appendChild(div);
+  });
+}
+
+async function processQC(id,passed){
+  const notes=prompt("QC Notes (optional):");
+  if(notes===null) return;
+
+  if(!confirm(passed?
+    "Confirm QC PASS and restore stock to original branch?":
+    "Confirm QC FAIL and send mobile to repair?")) return;
+
+  try{
+    const {data,error}=await db.rpc("process_return_qc",{
+      p_return_id:id,
+      p_qc_pass:passed,
+      p_notes:notes||null
+    });
+
+    if(error) throw error;
+
+    message("QC processed successfully: "+JSON.stringify(data),"success");
+    await loadReturns();
+    await loadRepairs();
+  }catch(e){
+    message("QC Error: "+e.message,"error");
+  }
+}
+
+async function loadRepairs(){
+  const box=document.getElementById("repairList");
+  box.textContent="Loading...";
+
+  const {data,error}=await db
+    .from("sales_returns")
+    .select("*")
+    .eq("qc_status","REPAIR")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent="Error: "+error.message;
+    return;
+  }
+
+  if(!data || !data.length){
+    box.textContent="No repair pending mobiles.";
+    return;
+  }
+
+  box.innerHTML="";
+
+  data.forEach(r=>{
+    const div=document.createElement("div");
+    div.className="item";
+
+    const title=document.createElement("b");
+    title.textContent="Repair: "+r.return_no;
+    div.appendChild(title);
+
+    const detail=document.createElement("p");
+    detail.textContent="Bill: "+r.original_bill_no+
+      " | Customer: "+(r.customer_name||"")+
+      " | Type: "+r.return_type;
+    div.appendChild(detail);
+
+    const done=document.createElement("button");
+    done.textContent="✓ Repair Complete";
+    done.onclick=()=>completeRepair(r.id);
+    div.appendChild(done);
+
+    box.appendChild(div);
+  });
+}
+
+async function completeRepair(id){
+  const notes=prompt("Repair completion notes (optional):");
+  if(notes===null) return;
+
+  if(!confirm("Confirm repair completed and restore stock to original branch?")) return;
+
+  try{
+    const {data,error}=await db.rpc("complete_return_repair",{
+      p_return_id:id,
+      p_notes:notes||null
+    });
+
+    if(error) throw error;
+
+    message("Repair completed: "+JSON.stringify(data),"success");
+    await loadRepairs();
+  }catch(e){
+    message("Repair Error: "+e.message,"error");
+  }
+}
+
+init();
+</script>
+</body>
+</html>
