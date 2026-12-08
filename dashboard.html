@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f7f6;color:#183b36}
 .layout{display:flex;min-height:100vh}
-.sidebar{width:245px;background:#073f38;color:white;padding:24px 16px}
+.sidebar{width:245px;background:#073f38;color:white;padding:24px 16px;flex-shrink:0}
 .logo{font-size:25px;font-weight:bold;color:#e8c66a;margin-bottom:5px}
 .sub{font-size:11px;color:#d6e5df;margin-bottom:30px}
 .nav a{display:block;padding:13px 14px;margin:5px 0;border-radius:9px;color:#e4efeb;text-decoration:none;font-size:14px}
@@ -30,7 +30,8 @@ select{padding:11px;border:1px solid #d7e2de;border-radius:8px;background:white}
 .bar{height:13px;background:#e7efec;border-radius:20px;margin:13px 0;overflow:hidden}
 .bar span{display:block;height:100%;background:#16816d;border-radius:20px}
 .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.action{background:#edf5f2;padding:15px 8px;text-align:center;border-radius:9px;font-size:13px;color:#14584d}
+.action{background:#edf5f2;padding:15px 8px;text-align:center;border-radius:9px;font-size:13px;color:#14584d;text-decoration:none;display:block}
+.action:hover{background:#dceee8}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf1ef}
 th{color:#71847e}
@@ -59,12 +60,13 @@ th{color:#71847e}
 
 <div class="nav">
 <a class="active" href="dashboard.html">▦ Dashboard</a>
-<a href="#">Purchase</a>
-<a href="#">Stock Management</a>
-<a href="#">Sales / Billing</a>
-<a href="#">Exchange</a>
-<a href="#">Branch Transfer</a>
-<a href="#">Repair / Service</a>
+<a href="purchase.html">＋ Purchase</a>
+<a href="#">▤ Stock Management</a>
+<a href="sales.html">▣ Sales / Billing</a>
+<a href="return.html">↩ Return Management</a>
+<a href="#">⇄ Exchange</a>
+<a href="#">⇢ Branch Transfer</a>
+<a href="#">🔧 Repair / Service</a>
 <a href="#">Party / Supplier</a>
 <a href="#">Reports & Profit</a>
 <a href="#">Staff & Access</a>
@@ -142,12 +144,13 @@ th{color:#71847e}
 <section class="panel">
 <h3>Quick Actions</h3>
 <div class="actions">
-<div class="action">＋ New Purchase</div>
-<div class="action">▣ Sales Billing</div>
-<div class="action">▦ IMEI Scanner</div>
-<div class="action">▤ Stock List</div>
-<div class="action">⇄ Exchange Entry</div>
-<div class="action">⇢ Branch Transfer</div>
+<a class="action" href="purchase.html">＋ New Purchase</a>
+<a class="action" href="sales.html">▣ Sales Billing</a>
+<a class="action" href="#">▦ IMEI Scanner</a>
+<a class="action" href="#">▤ Stock List</a>
+<a class="action" href="#">⇄ Exchange Entry</a>
+<a class="action" href="#">⇢ Branch Transfer</a>
+<a class="action" href="return.html">↩ Return Entry</a>
 </div>
 </section>
 
@@ -244,7 +247,6 @@ async function loadStock() {
   }
 
   allStockData = data || [];
-
   renderStock();
 }
 
