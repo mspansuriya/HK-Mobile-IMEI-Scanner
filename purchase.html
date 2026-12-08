@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>HK Mobile - Purchase Entry</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:20px;background:#f3f7f6;font-family:Arial;color:#183b36}
@@ -19,15 +18,13 @@ textarea{min-height:70px;resize:vertical}
 .full{grid-column:1/-1}
 button{width:100%;padding:15px;background:#0a5146;color:white;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:20px}
 button:disabled{opacity:.6}
-#message{margin-top:15px;font-weight:bold}
+#message{margin-top:15px;font-weight:bold;white-space:pre-wrap}
 .section{grid-column:1/-1;border-bottom:1px solid #e5eeea;padding-bottom:8px;margin-top:10px;color:#0a5146}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.container{padding:17px}}
 </style>
 </head>
-
 <body>
 <div class="container">
-
 <h2>HK MOBILE - PURCHASE ENTRY</h2>
 <div class="subtitle">Premium Phones • Premium Service</div>
 
@@ -35,83 +32,78 @@ button:disabled{opacity:.6}
 <div class="grid">
 
 <div class="section">Purchase Details</div>
-
 <div>
 <label>Branch *</label>
-<select id="branch" required>
-<option value="">Loading branches...</option>
-</select>
+<select id="branch" required><option value="">Loading branches...</option></select>
 </div>
-
 <div>
 <label>Purchase Date *</label>
 <input type="date" id="purchaseDate" required>
 </div>
-
 <div>
 <label>Purchase Number</label>
 <input type="text" id="purchaseNo" readonly>
 </div>
-
 <div>
 <label>Bill Reference</label>
 <input type="text" id="billReference">
 </div>
-
 <div>
 <label>Supplier Name *</label>
 <input type="text" id="supplierName" required>
 </div>
-
 <div>
 <label>Supplier Mobile</label>
 <input type="tel" id="supplierPhone">
 </div>
 
 <div class="section">Mobile Details</div>
-
+<div>
+<label>Brand *</label>
+<input type="text" id="brand" list="brandOptions" placeholder="Apple / Vivo / Samsung" required>
+<datalist id="brandOptions">
+<option value="Apple"><option value="Samsung"><option value="vivo">
+<option value="OPPO"><option value="OnePlus"><option value="Xiaomi">
+<option value="Redmi"><option value="Realme"><option value="Google">
+<option value="Motorola"><option value="Nothing"><option value="iQOO">
+<option value="POCO"><option value="Nokia"><option value="Honor">
+</datalist>
+</div>
 <div>
 <label>Mobile Model *</label>
-<input type="text" id="model" placeholder="Example: iPhone 15 Pro" required>
+<input type="text" id="model" list="modelOptions" placeholder="iPhone 15 Pro / VIVO S1" required>
+<datalist id="modelOptions"></datalist>
 </div>
-
 <div>
 <label>Variant / Storage</label>
-<input type="text" id="variant" placeholder="Example: 256GB">
+<input type="text" id="variant" placeholder="8/128GB or 256GB">
 </div>
-
 <div>
 <label>IMEI 1 *</label>
 <input type="text" id="imei1" maxlength="15" inputmode="numeric" required>
 </div>
-
 <div>
 <label>IMEI 2</label>
 <input type="text" id="imei2" maxlength="15" inputmode="numeric">
 </div>
-
 <div>
 <label>Serial Number</label>
 <input type="text" id="serialNumber">
 </div>
-
 <div>
 <label>Color</label>
 <input type="text" id="color">
 </div>
 
 <div class="section">Payment Details</div>
-
 <div>
 <label>Purchase Price (₹) *</label>
 <input type="number" id="totalAmount" min="0" step="0.01" required>
 </div>
-
 <div>
 <label>Paid Amount (₹)</label>
 <input type="number" id="paidAmount" min="0" step="0.01" value="0">
 </div>
-
 <div>
 <label>Payment Method</label>
 <select id="paymentMethod">
@@ -122,17 +114,14 @@ button:disabled{opacity:.6}
 <option value="OTHER">Other</option>
 </select>
 </div>
-
 <div>
 <label>Balance Amount (₹)</label>
 <input type="number" id="balanceAmount" readonly>
 </div>
-
 <div class="full">
 <label>Notes</label>
 <textarea id="notes" placeholder="Purchase condition / details"></textarea>
 </div>
-
 </div>
 
 <button type="submit" id="saveButton">SAVE PURCHASE</button>
@@ -141,175 +130,183 @@ button:disabled{opacity:.6}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
-const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
-const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+let currentUser=null;
+let branches=[];
 
-let currentUser = null;
-let branches = [];
+const $=id=>document.getElementById(id);
 
-const today = new Date();
-document.getElementById("purchaseDate").value =
-  today.getFullYear() + "-" +
-  String(today.getMonth()+1).padStart(2,"0") + "-" +
-  String(today.getDate()).padStart(2,"0");
+function localDate(){
+  const d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
 
-document.getElementById("purchaseNo").value =
-  "HKP-" + Date.now();
+$("purchaseDate").value=localDate();
+$("purchaseNo").value="HKP-"+Date.now();
 
-function showMessage(message, success=false){
-  const el = document.getElementById("message");
-  el.textContent = message;
-  el.style.color = success ? "green" : "red";
+function showMessage(message,success=false){
+  $("message").textContent=message;
+  $("message").style.color=success?"green":"red";
 }
 
 async function startPage(){
-  const {data: sessionData,error:sessionError} =
-    await db.auth.getSession();
-
-  if(sessionError || !sessionData.session){
-    window.location.href = "erp.html";
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  if(sessionError||!sessionData.session){
+    window.location.href="erp.html";
     return;
   }
 
-  const authId = sessionData.session.user.id;
-
-  const {data:user,error:userError} = await db
+  const authId=sessionData.session.user.id;
+  const {data:user,error:userError}=await db
     .from("users")
     .select("id,role,is_active")
     .eq("auth_user_id",authId)
     .single();
 
-  if(userError || !user || !user.is_active ||
-     user.role !== "OWNER"){
+  if(userError||!user||!user.is_active||user.role!=="OWNER"){
     showMessage("Owner access required.");
     return;
   }
 
-  currentUser = user;
+  currentUser=user;
 
-  const {data:branchData,error:branchError} = await db
+  const {data:branchData,error:branchError}=await db
     .from("branches")
     .select("id,code,name")
     .eq("is_active",true);
 
   if(branchError){
-    showMessage("Branch Error: " + branchError.message);
+    showMessage("Branch Error: "+branchError.message);
     return;
   }
 
-  branches = branchData || [];
-
-  const branchSelect = document.getElementById("branch");
-  branchSelect.innerHTML =
-    '<option value="">Select Branch</option>';
+  branches=branchData||[];
+  $("branch").innerHTML='<option value="">Select Branch</option>';
 
   branches.forEach(branch=>{
-    const option = document.createElement("option");
-    option.value = branch.id;
-    option.textContent = branch.name;
-    branchSelect.appendChild(option);
+    $("branch").add(new Option(branch.name,branch.id));
   });
+
+  await loadModelSuggestions();
+}
+
+// Existing model names appear as suggestions.
+async function loadModelSuggestions(){
+  const {data,error}=await db
+    .from("product_models")
+    .select("model_name")
+    .eq("is_active",true)
+    .order("model_name");
+
+  if(error){
+    console.warn("Model suggestions error:",error.message);
+    return;
+  }
+
+  const list=$("modelOptions");
+  list.innerHTML="";
+
+  [...new Set((data||[]).map(x=>x.model_name).filter(Boolean))]
+    .forEach(name=>{
+      list.add(new Option(name,name));
+    });
+}
+
+// Create or reuse the Brand + Model + Variant master.
+async function getOrCreateProductModel(){
+  const brand=$("brand").value.trim();
+  const modelName=$("model").value.trim();
+  const variant=$("variant").value.trim()||"Standard";
+
+  if(!brand||!modelName){
+    throw new Error("Brand અને Mobile Model જરૂરી છે.");
+  }
+
+  const payload={
+    brand:brand,
+    model_name:modelName,
+    variant:variant,
+    category:"smartphone",
+    is_active:true
+  };
+
+  const {data,error}=await db
+    .from("product_models")
+    .upsert(payload,{
+      onConflict:"brand,model_name,variant,category"
+    })
+    .select("id")
+    .single();
+
+  if(error){
+    throw new Error("Model Master Save Error: "+error.message);
+  }
+
+  if(!data||!data.id){
+    throw new Error("Product Model ID મળ્યો નથી.");
+  }
+
+  return data.id;
 }
 
 function calculateBalance(){
-  const total = Number(
-    document.getElementById("totalAmount").value || 0
-  );
-  const paid = Number(
-    document.getElementById("paidAmount").value || 0
-  );
-
-  document.getElementById("balanceAmount").value =
-    Math.max(0,total-paid).toFixed(2);
+  const total=Number($("totalAmount").value||0);
+  const paid=Number($("paidAmount").value||0);
+  $("balanceAmount").value=Math.max(0,total-paid).toFixed(2);
 }
 
-document.getElementById("totalAmount")
-  .addEventListener("input",calculateBalance);
+$("totalAmount").addEventListener("input",calculateBalance);
+$("paidAmount").addEventListener("input",calculateBalance);
 
-document.getElementById("paidAmount")
-  .addEventListener("input",calculateBalance);
-
-document.getElementById("purchaseForm")
-.addEventListener("submit",async function(event){
-
+$("purchaseForm").addEventListener("submit",async function(event){
   event.preventDefault();
 
-  const button = document.getElementById("saveButton");
-  button.disabled = true;
-  button.textContent = "SAVING...";
+  const button=$("saveButton");
+  button.disabled=true;
+  button.textContent="SAVING...";
 
   try{
+    if(!currentUser) throw new Error("Please login again.");
 
-    if(!currentUser){
-      throw new Error("Please login again.");
-    }
-
-    const branchId =
-      document.getElementById("branch").value;
-
-    const total =
-      Number(document.getElementById("totalAmount").value);
-
-    const paid =
-      Number(document.getElementById("paidAmount").value || 0);
-
-    const imei1 =
-      document.getElementById("imei1").value.trim();
-
-    const imei2 =
-      document.getElementById("imei2").value.trim();
-
-    const serial =
-      document.getElementById("serialNumber").value.trim();
+    const branchId=$("branch").value;
+    const total=Number($("totalAmount").value);
+    const paid=Number($("paidAmount").value||0);
+    const imei1=$("imei1").value.trim();
+    const imei2=$("imei2").value.trim();
+    const serial=$("serialNumber").value.trim();
 
     if(!branchId) throw new Error("Select a branch.");
+    if(!/^\d{15}$/.test(imei1)) throw new Error("IMEI 1 must be exactly 15 digits.");
+    if(imei2&&!/^\d{15}$/.test(imei2)) throw new Error("IMEI 2 must be exactly 15 digits.");
+    if(imei1===imei2&&imei2) throw new Error("IMEI 1 and IMEI 2 cannot be same.");
+    if(total<=0||paid<0||paid>total) throw new Error("Check purchase and paid amounts.");
 
-    if(!/^\d{15}$/.test(imei1))
-      throw new Error("IMEI 1 must be exactly 15 digits.");
+    const paymentStatus=paid===0?"UNPAID":paid>=total?"PAID":"PARTIAL";
 
-    if(imei2 && !/^\d{15}$/.test(imei2))
-      throw new Error("IMEI 2 must be exactly 15 digits.");
+    // Save/reuse model master first.
+    const productModelId=await getOrCreateProductModel();
 
-    if(imei1 === imei2 && imei2)
-      throw new Error("IMEI 1 and IMEI 2 cannot be same.");
+    const purchaseNo="HKP-"+Date.now();
 
-    if(total < 0 || paid < 0 || paid > total)
-      throw new Error("Check purchase and paid amounts.");
-
-    const paymentStatus =
-      paid === 0 ? "UNPAID" :
-      paid >= total ? "PAID" : "PARTIAL";
-
-    const purchaseNo =
-      "HKP-" + Date.now();
-
-    const purchasePayload = {
-      purchase_no: purchaseNo,
-      branch_id: branchId,
-      supplier_name:
-        document.getElementById("supplierName").value.trim(),
-      supplier_phone:
-        document.getElementById("supplierPhone").value.trim() || null,
-      purchase_date:
-        document.getElementById("purchaseDate").value,
-      bill_reference:
-        document.getElementById("billReference").value.trim() || null,
-      notes:
-        document.getElementById("notes").value.trim() || null,
-      created_by: currentUser.id,
-      total_amount: total,
-      paid_amount: paid,
-      payment_status: paymentStatus
+    const purchasePayload={
+      purchase_no:purchaseNo,
+      branch_id:branchId,
+      supplier_name:$("supplierName").value.trim(),
+      supplier_phone:$("supplierPhone").value.trim()||null,
+      purchase_date:$("purchaseDate").value,
+      bill_reference:$("billReference").value.trim()||null,
+      notes:$("notes").value.trim()||null,
+      created_by:currentUser.id,
+      total_amount:total,
+      paid_amount:paid,
+      payment_status:paymentStatus
     };
 
-    const {data:purchase,error:purchaseError} = await db
+    const {data:purchase,error:purchaseError}=await db
       .from("purchases")
       .insert(purchasePayload)
       .select("id")
@@ -317,85 +314,63 @@ document.getElementById("purchaseForm")
 
     if(purchaseError) throw purchaseError;
 
-    const inventoryPayload = {
-      branch_id: branchId,
-      purchase_id: purchase.id,
-      imei1: imei1,
-      imei2: imei2 || null,
-      serial_number: serial || null,
-      color:
-        document.getElementById("color").value.trim() || null,
-      purchase_cost: total,
-      status: "IN_STOCK",
-      acquired_via: "PURCHASE"
+    const inventoryPayload={
+      branch_id:branchId,
+      purchase_id:purchase.id,
+      product_model_id:productModelId,
+      imei1:imei1,
+      imei2:imei2||null,
+      serial_number:serial||null,
+      color:$("color").value.trim()||null,
+      purchase_cost:total,
+      status:"IN_STOCK",
+      acquired_via:"PURCHASE"
     };
 
-    const {error:inventoryError} = await db
+    const {error:inventoryError}=await db
       .from("inventory_units")
       .insert(inventoryPayload);
 
     if(inventoryError){
-      throw new Error(
-        "Purchase saved, but stock entry failed: " +
-        inventoryError.message +
-        ". Purchase No: " + purchaseNo
-      );
+      throw new Error("Purchase saved, but stock entry failed: "+inventoryError.message+". Purchase No: "+purchaseNo);
     }
 
-    if(paid > 0){
-      const {error:paymentError} = await db
+    if(paid>0){
+      const {error:paymentError}=await db
         .from("payments")
         .insert({
-          purchase_id: purchase.id,
-          branch_id: branchId,
-          direction: "OUT",
-          amount: paid,
-          method: document.getElementById("paymentMethod").value,
-          created_by: currentUser.id
+          purchase_id:purchase.id,
+          branch_id:branchId,
+          direction:"OUT",
+          amount:paid,
+          method:$("paymentMethod").value,
+          created_by:currentUser.id
         });
 
       if(paymentError){
-        throw new Error(
-          "Purchase and stock saved, but payment entry failed: " +
-          paymentError.message +
-          ". Purchase No: " + purchaseNo
-        );
+        throw new Error("Purchase and stock saved, but payment entry failed: "+paymentError.message+". Purchase No: "+purchaseNo);
       }
     }
 
-    showMessage(
-      "SUCCESS! Purchase saved. Purchase No: " + purchaseNo,
-      true
-    );
+    showMessage("SUCCESS! Purchase saved. Purchase No: "+purchaseNo,true);
 
-    document.getElementById("purchaseForm").reset();
+    $("purchaseForm").reset();
+    $("purchaseDate").value=localDate();
+    $("purchaseNo").value="HKP-"+Date.now();
+    $("balanceAmount").value="0.00";
 
-    document.getElementById("purchaseDate").value =
-      today.getFullYear() + "-" +
-      String(today.getMonth()+1).padStart(2,"0") + "-" +
-      String(today.getDate()).padStart(2,"0");
-
-    document.getElementById("purchaseNo").value =
-      "HKP-" + Date.now();
-
-    document.getElementById("balanceAmount").value = "0.00";
+    await loadModelSuggestions();
 
   }catch(error){
-
     console.error(error);
-    showMessage("ERROR: " + error.message);
-
+    showMessage("ERROR: "+error.message);
   }finally{
-
-    button.disabled = false;
-    button.textContent = "SAVE PURCHASE";
-
+    button.disabled=false;
+    button.textContent="SAVE PURCHASE";
   }
-
 });
 
 startPage();
 </script>
 </body>
 </html>
-
