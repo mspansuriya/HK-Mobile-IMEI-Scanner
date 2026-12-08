@@ -212,7 +212,7 @@ async function loadModelSuggestions(){
 
   [...new Set((data||[]).map(x=>x.model_name).filter(Boolean))]
     .forEach(name=>{
-      list.add(new Option(name,name));
+      list.appendChild(new Option(name,name));
     });
 }
 
