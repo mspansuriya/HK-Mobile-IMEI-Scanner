@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,472 +34,283 @@ select,input,textarea{width:100%;padding:11px;border:1px solid #ccd5dc;border-ra
 .empty{padding:22px;text-align:center;color:#647482;background:#f5f8f9;border-radius:8px}
 .small{font-size:12px;color:#647482}
 @media(max-width:650px){
-.tabs{grid-template-columns:1fr 1fr}
-.toolbar,.meta{grid-template-columns:1fr}
-.actions{flex-direction:column}
-.container{padding:15px}
+ .tabs{grid-template-columns:1fr 1fr}
+ .toolbar,.meta{grid-template-columns:1fr}
+ .actions{flex-direction:column}
+ .container{padding:15px}
 }
 </style>
+
+<style id="hk-dashboard-return-style">
+.hk-dashboard-return{
+  position:fixed;right:18px;bottom:18px;z-index:99999;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:13px 18px;border-radius:999px;
+  background:#073f38;color:#fff;text-decoration:none;
+  font:700 14px Arial,sans-serif;
+  box-shadow:0 5px 18px rgba(0,0,0,.24);
+  border:2px solid #e8c66a;
+}
+.hk-dashboard-return:hover{background:#17675a;color:#f3d47c}
+@media(max-width:600px){
+  .hk-dashboard-return{right:12px;bottom:12px;padding:12px 15px;font-size:13px}
+}
+</style>
+
 </head>
 <body>
+<a class="hk-dashboard-return" href="dashboard.html" aria-label="Return to Owner Dashboard">← Dashboard</a>
 <div class="container">
+  <h2>HK Mobile — Exchange Management</h2>
+  <p class="sub">Exchange QC, repair completion and exchange history</p>
+  <div id="message"></div>
 
-<h2>HK Mobile — Exchange Management</h2>
-<p class="sub">Exchange QC, repair completion and exchange history</p>
-<div id="message"></div>
+  <div class="toolbar">
+    <div>
+      <label for="branchFilter">Branch Filter</label>
+      <select id="branchFilter"><option value="">All Accessible Branches</option></select>
+    </div>
+    <div style="display:flex;align-items:end;gap:8px">
+      <button id="refreshBtn" type="button" style="width:100%">REFRESH</button>
+      <button type="button" class="secondary" onclick="location.href='dashboard.html'" style="width:100%">DASHBOARD</button>
+    </div>
+  </div>
 
-<div class="toolbar">
-<div>
-<label for="branchFilter">Branch Filter</label>
-<select id="branchFilter">
-<option value="">All Accessible Branches</option>
-</select>
-</div>
-<div style="display:flex;align-items:end;gap:8px">
-<button id="refreshBtn" type="button" style="width:100%">REFRESH</button>
-<button type="button" class="secondary"
-onclick="location.href='dashboard.html'" style="width:100%">DASHBOARD</button>
-</div>
-</div>
+  <div class="tabs">
+    <button class="active" data-tab="entry" type="button">Exchange Entry</button>
+    <button data-tab="qc" type="button">QC Approval</button>
+    <button data-tab="repair" type="button">Repair Complete</button>
+    <button data-tab="history" type="button">History</button>
+  </div>
 
-<div class="tabs">
-<button class="active" data-tab="entry" type="button">Exchange Entry</button>
-<button data-tab="qc" type="button">QC Approval</button>
-<button data-tab="repair" type="button">Repair Complete</button>
-<button data-tab="history" type="button">History</button>
-</div>
+  <section id="entry" class="panel active">
+    <div class="card">
+      <h3>Exchange Entry is created during Sales Billing</h3>
+      <p>નવો મોબાઇલ વેચતી વખતે Sales Page માં <b>Exchange Mobile? → Yes, Exchange</b> પસંદ કરો અને જૂના મોબાઇલની વિગતો તથા Exchange Value દાખલ કરો.</p>
+      <p>Sales Bill Save થયા પછી જૂનો મોબાઇલ આપમેળે અહીં <b>QUARANTINE</b> સ્થિતિમાં દેખાશે.</p>
+      <button type="button" onclick="location.href='sales.html'">OPEN SALES BILLING</button>
+    </div>
+    <div class="small">આ પેજથી અલગથી Exchange Record બનાવાતો નથી; Sales Billing સાથે જ Exchange Entry થાય છે.</div>
+  </section>
 
-<section id="entry" class="panel active">
-<div class="card">
-<h3>Exchange Entry is created during Sales Billing</h3>
-<p>નવો મોબાઇલ વેચતી વખતે Sales Page માં
-<b>Exchange Mobile? → Yes, Exchange</b> પસંદ કરો અને
-જૂના મોબાઇલની વિગતો તથા Exchange Value દાખલ કરો.</p>
-<p>Sales Bill Save થયા પછી જૂનો મોબાઇલ આપમેળે અહીં
-<b>QUARANTINE</b> સ્થિતિમાં દેખાશે.</p>
-<button type="button" onclick="location.href='sales.html'">
-OPEN SALES BILLING
-</button>
-</div>
-<div class="small">
-આ પેજથી અલગથી Exchange Record બનાવાતો નથી;
-Sales Billing સાથે જ Exchange Entry થાય છે.
-</div>
-</section>
+  <section id="qc" class="panel">
+    <h3>Pending QC — QUARANTINE</h3>
+    <div id="qcList"><div class="empty">Loading...</div></div>
+  </section>
 
-<section id="qc" class="panel">
-<h3>Pending QC — QUARANTINE</h3>
-<div id="qcList"><div class="empty">Loading...</div></div>
-</section>
+  <section id="repair" class="panel">
+    <h3>Repair Pending — REPAIR</h3>
+    <div id="repairList"><div class="empty">Loading...</div></div>
+  </section>
 
-<section id="repair" class="panel">
-<h3>Repair Pending — REPAIR</h3>
-<div id="repairList"><div class="empty">Loading...</div></div>
-</section>
-
-<section id="history" class="panel">
-<h3>Exchange History</h3>
-<div id="historyList"><div class="empty">Loading...</div></div>
-</section>
-
+  <section id="history" class="panel">
+    <h3>Exchange History</h3>
+    <div id="historyList"><div class="empty">Loading...</div></div>
+  </section>
 </div>
 
 <script>
-const SUPABASE_URL =
-"https://getcbqzmvdibvcgjaaxb.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
-
-const db = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
-);
+const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let profile = null;
 let branches = [];
 let exchanges = [];
 
 const $ = id => document.getElementById(id);
-
-const money = value =>
-"₹" + Number(value || 0).toLocaleString("en-IN",
-{maximumFractionDigits:2});
-
-const safe = value => String(value ?? "").replace(
-/[&<>"']/g,
-ch => ({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-}[ch])
-);
+const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", {maximumFractionDigits:2});
+const safe = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[ch]));
 
 function showMessage(text, success=false){
-const el=$("message");
-el.style.display="block";
-el.style.background=success?"#d9f5e5":"#ffe4e4";
-el.style.color=success?"#126b3a":"#a32222";
-el.textContent=text;
+  const el=$("message");
+  el.style.display="block";
+  el.style.background=success?"#d9f5e5":"#ffe4e4";
+  el.style.color=success?"#126b3a":"#a32222";
+  el.textContent=text;
 }
-
-function hideMessage(){
-$("message").style.display="none";
-}
+function hideMessage(){ $("message").style.display="none"; }
 
 function branchName(id){
-const b=branches.find(x=>x.id===id);
-return b ? b.name : "Branch not found";
+  const b=branches.find(x=>x.id===id);
+  return b ? b.name : "Branch not found";
 }
-
 function filteredRows(rows){
-const id=$("branchFilter").value;
-return id ? rows.filter(x=>x.branch_id===id) : rows;
+  const id=$("branchFilter").value;
+  return id ? rows.filter(x=>x.branch_id===id) : rows;
 }
-
 function exchangeCard(x, mode){
-
-const model=[x.brand,x.model_name,x.variant]
-.filter(Boolean).join(" ");
-
-const imeis=[x.imei1,x.imei2]
-.filter(Boolean).join(" / ");
-
-const status=safe(x.status);
-
-let buttons="";
-
-if(mode==="qc"){
-buttons=`
-<div class="actions">
-<button type="button"
-onclick="processQC('${x.id}',true)">QC PASS</button>
-
-<button type="button" class="danger"
-onclick="processQC('${x.id}',false)">
-QC FAIL / REPAIR
-</button>
-</div>`;
+  const model=[x.brand,x.model_name,x.variant].filter(Boolean).join(" ");
+  const imeis=[x.imei1,x.imei2].filter(Boolean).join(" / ");
+  const status=safe(x.status);
+  let buttons="";
+  if(mode==="qc"){
+    buttons=`<div class="actions">
+      <button type="button" onclick="processQC('${x.id}',true)">QC PASS</button>
+      <button type="button" class="danger" onclick="processQC('${x.id}',false)">QC FAIL / REPAIR</button>
+    </div>`;
+  } else if(mode==="repair"){
+    buttons=`<div class="actions"><button type="button" onclick="completeRepair('${x.id}')">REPAIR COMPLETE</button></div>`;
+  }
+  return `<div class="card">
+    <h3>${safe(model || "Exchange Mobile")}</h3>
+    <div style="margin-bottom:9px"><span class="status">${status}</span></div>
+    <div class="meta">
+      <div><b>Branch:</b> ${safe(branchName(x.branch_id))}</div>
+      <div><b>Exchange Value:</b> ${money(x.exchange_value)}</div>
+      <div><b>Customer:</b> ${safe(x.customer_name)}</div>
+      <div><b>Phone:</b> ${safe(x.customer_phone)}</div>
+      <div><b>IMEI:</b> ${safe(imeis || "Not provided")}</div>
+      <div><b>Serial:</b> ${safe(x.serial_number || "—")}</div>
+      <div><b>Condition:</b> ${safe(x.condition || "—")}</div>
+      <div><b>Display / Battery:</b> ${safe((x.display_condition || "—")+" / "+(x.battery_condition || "—"))}</div>
+      <div><b>Received:</b> ${safe(x.received_at ? new Date(x.received_at).toLocaleString() : "—")}</div>
+      <div><b>Inventory ID:</b> ${safe(x.inventory_unit_id || "Not created")}</div>
+      <div><b>Sale ID:</b> ${safe(x.sale_id || "—")}</div>
+      <div><b>Notes:</b> ${safe(x.notes || x.condition_notes || "—")}</div>
+    </div>${buttons}
+  </div>`;
 }
-else if(mode==="repair"){
-buttons=`
-<div class="actions">
-<button type="button"
-onclick="completeRepair('${x.id}')">
-REPAIR COMPLETE
-</button>
-</div>`;
-}
-
-return `
-<div class="card">
-
-<h3>${safe(model || "Exchange Mobile")}</h3>
-
-<div style="margin-bottom:9px">
-<span class="status">${status}</span>
-</div>
-
-<div class="meta">
-
-<div><b>Branch:</b> ${safe(branchName(x.branch_id))}</div>
-
-<div><b>Exchange Value:</b> ${money(x.exchange_value)}</div>
-
-<div><b>Customer:</b> ${safe(x.customer_name)}</div>
-
-<div><b>Phone:</b> ${safe(x.customer_phone)}</div>
-
-<div><b>IMEI:</b> ${safe(imeis || "Not provided")}</div>
-
-<div><b>Serial:</b> ${safe(x.serial_number || "—")}</div>
-
-<div><b>Condition:</b> ${safe(x.condition || "—")}</div>
-
-<div><b>Display / Battery:</b>
-${safe((x.display_condition || "—")+" / "+
-(x.battery_condition || "—"))}
-</div>
-
-<div><b>Received:</b>
-${safe(x.received_at ?
-new Date(x.received_at).toLocaleString() : "—")}
-</div>
-
-<div><b>Inventory ID:</b>
-${safe(x.inventory_unit_id || "Not created")}
-</div>
-
-<div><b>Sale ID:</b> ${safe(x.sale_id || "—")}</div>
-
-<div><b>Notes:</b>
-${safe(x.notes || x.condition_notes || "—")}
-</div>
-
-</div>
-
-${buttons}
-
-</div>`;
-}
-
 function renderList(target, rows, mode){
-
-const el=$(target);
-
-if(!rows.length){
-el.innerHTML='<div class="empty">No records found.</div>';
-return;
+  const el=$(target);
+  if(!rows.length){el.innerHTML='<div class="empty">No records found.</div>';return;}
+  el.innerHTML=rows.map(x=>exchangeCard(x,mode)).join("");
 }
-
-el.innerHTML=rows.map(x=>exchangeCard(x,mode)).join("");
-}
-
 function renderAll(){
-
-const rows=filteredRows(exchanges);
-
-renderList(
-"qcList",
-rows.filter(x=>x.status==="QUARANTINE"),
-"qc"
-);
-
-renderList(
-"repairList",
-rows.filter(x=>x.status==="REPAIR"),
-"repair"
-);
-
-const history=[...rows].sort(
-(a,b)=>new Date(b.received_at||0)-
-new Date(a.received_at||0)
-);
-
-renderList("historyList",history,"history");
+  const rows=filteredRows(exchanges);
+  renderList("qcList",rows.filter(x=>x.status==="QUARANTINE"),"qc");
+  renderList("repairList",rows.filter(x=>x.status==="REPAIR"),"repair");
+  const history=[...rows].sort((a,b)=>new Date(b.received_at||0)-new Date(a.received_at||0));
+  renderList("historyList",history,"history");
 }
 
 async function loadExchanges(){
+  hideMessage();
+  $("qcList").innerHTML='<div class="empty">Loading...</div>';
+  $("repairList").innerHTML='<div class="empty">Loading...</div>';
+  $("historyList").innerHTML='<div class="empty">Loading...</div>';
 
-hideMessage();
+  const {data,error}=await db.from("exchange_units")
+    .select("*")
+    .order("received_at",{ascending:false});
 
-$("qcList").innerHTML='<div class="empty">Loading...</div>';
-$("repairList").innerHTML='<div class="empty">Loading...</div>';
-$("historyList").innerHTML='<div class="empty">Loading...</div>';
-
-const {data,error}=await db
-.from("exchange_units")
-.select("*")
-.order("received_at",{ascending:false});
-
-if(error){
-
-showMessage("Exchange Load Error: "+error.message);
-
-$("qcList").innerHTML=
-'<div class="empty">Could not load exchange records.</div>';
-
-$("repairList").innerHTML=
-'<div class="empty">Could not load repair records.</div>';
-
-$("historyList").innerHTML=
-'<div class="empty">Could not load history.</div>';
-
-return;
-}
-
-exchanges=data||[];
-renderAll();
+  if(error){
+    showMessage("Exchange Load Error: "+error.message);
+    $("qcList").innerHTML='<div class="empty">Could not load exchange records.</div>';
+    $("repairList").innerHTML='<div class="empty">Could not load repair records.</div>';
+    $("historyList").innerHTML='<div class="empty">Could not load history.</div>';
+    return;
+  }
+  exchanges=data||[];
+  renderAll();
 }
 
 async function processQC(id, pass){
+  const note=prompt(pass ? "QC Pass notes (optional):" : "QC Fail / Repair reason:");
+  if(note===null)return;
+  if(!pass && !note.trim()){
+    showMessage("QC Fail માટે Repair reason લખવો જરૂરી છે.");
+    return;
+  }
+  if(!confirm(pass
+    ? "QC PASS કરવાથી આ Exchange Mobile મૂળ Branch ના Stock માં IN_STOCK થશે. Continue?"
+    : "QC FAIL કરવાથી Exchange Mobile REPAIR માં જશે. Continue?")) return;
 
-const note=prompt(
-pass ? "QC Pass notes (optional):"
-: "QC Fail / Repair reason:"
-);
-
-if(note===null)return;
-
-if(!pass && !note.trim()){
-showMessage("QC Fail માટે Repair reason લખવો જરૂરી છે.");
-return;
-}
-
-if(!confirm(
-pass
-? "QC PASS કરવાથી આ Exchange Mobile મૂળ Branch ના Stock માં IN_STOCK થશે. Continue?"
-: "QC FAIL કરવાથી Exchange Mobile REPAIR માં જશે. Continue?"
-)) return;
-
-const buttons=document.querySelectorAll("button");
-buttons.forEach(b=>b.disabled=true);
-
-try{
-
-const {data,error}=await db.rpc(
-"process_exchange_qc",
-{
-p_exchange_id:id,
-p_qc_pass:pass,
-p_notes:note.trim() || null
-}
-);
-
-if(error)throw error;
-
-if(!data || !data.success)
-throw new Error("QC function did not confirm success.");
-
-showMessage(
-pass
-? "QC PASS SUCCESS\nInventory Status: IN_STOCK\nInventory ID: "+data.inventory_unit_id
-: "QC FAIL SUCCESS\nExchange Status: REPAIR",
-true
-);
-
-await loadExchanges();
-
-}catch(e){
-
-showMessage("QC PROCESS FAILED:\n"+
-(e.message||String(e)));
-
-}finally{
-
-buttons.forEach(b=>b.disabled=false);
-
-}
+  const buttons=document.querySelectorAll("button");
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const {data,error}=await db.rpc("process_exchange_qc",{
+      p_exchange_id:id,
+      p_qc_pass:pass,
+      p_notes:note.trim() || null
+    });
+    if(error)throw error;
+    if(!data || !data.success)throw new Error("QC function did not confirm success.");
+    showMessage(
+      pass
+        ? "QC PASS SUCCESS\nInventory Status: IN_STOCK\nInventory ID: "+data.inventory_unit_id
+        : "QC FAIL SUCCESS\nExchange Status: REPAIR",
+      true
+    );
+    await loadExchanges();
+  }catch(e){
+    showMessage("QC PROCESS FAILED:\n"+(e.message||String(e)));
+  }finally{
+    buttons.forEach(b=>b.disabled=false);
+  }
 }
 
 async function completeRepair(id){
+  const note=prompt("Repair completion notes (optional):");
+  if(note===null)return;
+  if(!confirm("Repair Complete કરવાથી જૂનો Exchange Mobile મૂળ Branch ના Stock માં IN_STOCK થશે. Continue?"))return;
 
-const note=prompt("Repair completion notes (optional):");
-
-if(note===null)return;
-
-if(!confirm(
-"Repair Complete કરવાથી જૂનો Exchange Mobile મૂળ Branch ના Stock માં IN_STOCK થશે. Continue?"
-))return;
-
-const buttons=document.querySelectorAll("button");
-buttons.forEach(b=>b.disabled=true);
-
-try{
-
-const {data,error}=await db.rpc(
-"complete_exchange_repair",
-{
-p_exchange_id:id,
-p_notes:note.trim() || null
-}
-);
-
-if(error)throw error;
-
-if(!data || !data.success)
-throw new Error("Repair function did not confirm success.");
-
-showMessage(
-"REPAIR COMPLETED SUCCESSFULLY\n"+
-"Inventory Status: IN_STOCK\n"+
-"Inventory ID: "+data.inventory_unit_id,
-true
-);
-
-await loadExchanges();
-
-}catch(e){
-
-showMessage("REPAIR COMPLETE FAILED:\n"+
-(e.message||String(e)));
-
-}finally{
-
-buttons.forEach(b=>b.disabled=false);
-
-}
+  const buttons=document.querySelectorAll("button");
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const {data,error}=await db.rpc("complete_exchange_repair",{
+      p_exchange_id:id,
+      p_notes:note.trim() || null
+    });
+    if(error)throw error;
+    if(!data || !data.success)throw new Error("Repair function did not confirm success.");
+    showMessage(
+      "REPAIR COMPLETED SUCCESSFULLY\nInventory Status: IN_STOCK\nInventory ID: "+data.inventory_unit_id,
+      true
+    );
+    await loadExchanges();
+  }catch(e){
+    showMessage("REPAIR COMPLETE FAILED:\n"+(e.message||String(e)));
+  }finally{
+    buttons.forEach(b=>b.disabled=false);
+  }
 }
 
 async function start(){
+  const {data:{session},error}=await db.auth.getSession();
+  if(error || !session){
+    showMessage("Login required. Please login first.");
+    document.querySelectorAll("button").forEach(b=>b.disabled=true);
+    return;
+  }
 
-const {data:{session},error}=await db.auth.getSession();
+  const {data:user,error:userError}=await db.from("users")
+    .select("id,role,is_active,auth_user_id")
+    .eq("auth_user_id",session.user.id)
+    .single();
 
-if(error || !session){
+  if(userError || !user || !user.is_active || user.role!=="OWNER"){
+    showMessage("Active Owner access required.");
+    document.querySelectorAll("button").forEach(b=>b.disabled=true);
+    return;
+  }
+  profile=user;
 
-showMessage("Login required. Please login first.");
+  const {data:branchData,error:branchError}=await db.from("branches")
+    .select("id,code,name")
+    .eq("is_active",true);
 
-document.querySelectorAll("button")
-.forEach(b=>b.disabled=true);
+  if(branchError){
+    showMessage("Branch Error: "+branchError.message);
+    return;
+  }
+  branches=(branchData||[]).filter(b=>["HK","ADIS","NIYAM"].includes(b.code));
+  $("branchFilter").innerHTML='<option value="">All Accessible Branches</option>';
+  branches.forEach(b=>$("branchFilter").add(new Option(b.name,b.id)));
 
-return;
-}
-
-const {data:user,error:userError}=await db
-.from("users")
-.select("id,role,is_active,auth_user_id")
-.eq("auth_user_id",session.user.id)
-.single();
-
-if(userError || !user || !user.is_active ||
-user.role!=="OWNER"){
-
-showMessage("Active Owner access required.");
-
-document.querySelectorAll("button")
-.forEach(b=>b.disabled=true);
-
-return;
-}
-
-profile=user;
-
-const {data:branchData,error:branchError}=await db
-.from("branches")
-.select("id,code,name")
-.eq("is_active",true);
-
-if(branchError){
-
-showMessage("Branch Error: "+branchError.message);
-return;
-}
-
-branches=(branchData||[]).filter(
-b=>["HK","ADIS","NIYAM"].includes(b.code)
-);
-
-$("branchFilter").innerHTML=
-'<option value="">All Accessible Branches</option>';
-
-branches.forEach(
-b=>$("branchFilter").add(new Option(b.name,b.id))
-);
-
-await loadExchanges();
+  await loadExchanges();
 }
 
 document.querySelectorAll(".tabs button").forEach(btn=>{
-
-btn.addEventListener("click",()=>{
-
-document.querySelectorAll(".tabs button")
-.forEach(b=>b.classList.toggle("active",b===btn));
-
-document.querySelectorAll(".panel")
-.forEach(p=>p.classList.toggle(
-"active",p.id===btn.dataset.tab
-));
-
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b===btn));
+    document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===btn.dataset.tab));
+  });
 });
-
-});
-
 $("branchFilter").addEventListener("change",renderAll);
 $("refreshBtn").addEventListener("click",loadExchanges);
-
 start();
 </script>
 </body>
