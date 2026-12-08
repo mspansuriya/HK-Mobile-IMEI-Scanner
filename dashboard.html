@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="en"><a href="payments.html">₹ Payment Management</a>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -37,6 +37,8 @@ th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf1ef}
 th{color:#71847e;white-space:nowrap}
 .tag{background:#e3f4ec;color:#18714f;padding:5px 8px;border-radius:20px}
 .refresh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.payment-top-link{display:inline-flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:8px;background:#0b6555;color:#fff;text-decoration:none;font-weight:bold;font-size:13px}
+.payment-top-link:hover{background:#17675a;color:#f3d47c}
 .error{color:#b42318}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){
@@ -66,6 +68,7 @@ th{color:#71847e;white-space:nowrap}
     <a href="sales.html">▣ Sales / Billing</a>
     <a href="return.html">↩ Return Management</a>
     <a href="exchange.html">⇄ Exchange</a>
+    <a href="payments.html">₹ Payment Management</a>
     <a href="#">⇢ Branch Transfer</a>
     <a href="#">🔧 Repair / Service</a>
     <a href="#">Party / Supplier</a>
@@ -89,6 +92,7 @@ th{color:#71847e;white-space:nowrap}
         <option value="NIYAM">Niyam Mobile</option>
       </select>
       <button id="refreshBtn" onclick="refreshDashboard()">↻ Refresh</button>
+      <a href="payments.html" class="payment-top-link" aria-label="Open Payment Management">₹ Payment Management</a>
     </div>
   </div>
 
