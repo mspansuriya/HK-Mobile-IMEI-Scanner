@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HK Mobile - Stock List</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;font-family:Arial,sans-serif;color:#263238}
+header{background:#173d35;color:#fff;padding:20px}
+header h2{margin:0;color:#e5b94f}
+main{max-width:1200px;margin:22px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:16px;box-shadow:0 2px 8px #0001}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+input,select,button{width:100%;padding:12px;border:1px solid #ccd3d0;border-radius:7px;font-size:15px}
+button{background:#176b58;color:white;border:0;cursor:pointer;font-weight:bold}
+button.secondary{background:#536879}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:130px;background:#edf5f1;padding:15px;border-radius:9px}
+.stat b{display:block;font-size:23px;margin-top:7px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+th{background:#edf3f0}
+.status{font-weight:bold}
+.IN_STOCK{color:green}.SOLD{color:#b45309}
+.UNDER_REPAIR,.RETURNED{color:#c0392b}
+.message{padding:12px;background:#fff4d6;border-radius:8px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+<h2>HK MOBILE</h2>
+<p>Stock Management</p>
+</header>
+
+<main>
+<div class="card">
+<h2>Stock List</h2>
+<div id="message" class="message">Connecting...</div>
+<div class="filters">
+<select id="branchFilter"><option value="">All Branches</option></select>
+<select id="statusFilter">
+<option value="">All Status</option>
+<option value="IN_STOCK">IN STOCK</option>
+<option value="SOLD">SOLD</option>
+<option value="RETURNED">RETURNED</option>
+<option value="UNDER_REPAIR">UNDER REPAIR</option>
+<option value="RESERVED">RESERVED</option>
+<option value="TRANSFERRED">TRANSFERRED</option>
+<option value="WRITTEN_OFF">WRITTEN OFF</option>
+</select>
+<input id="search" placeholder="Search IMEI / Model / Color">
+</div>
+<br>
+<div class="filters">
+<button onclick="loadStock()">REFRESH STOCK</button>
+<button class="secondary" onclick="location.href='dashboard.html'">DASHBOARD</button>
+</div>
+</div>
+
+<div class="card stats">
+<div class="stat">Total Mobiles<b id="total">0</b></div>
+<div class="stat">Available<b id="available">0</b></div>
+<div class="stat">Sold<b id="sold">0</b></div>
+<div class="stat">Under Repair<b id="repair">0</b></div>
+</div>
+
+<div class="card">
+<h3>Inventory Details</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Branch</th><th>Model</th><th>IMEI 1</th><th>IMEI 2</th>
+<th>Color</th><th>Purchase Price</th><th>Status</th>
+</tr>
+</thead>
+<tbody id="stockRows">
+<tr><td colspan="7">Loading...</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let stockData = [];
+let branchMap = {};
+let modelMap = {};
+
+function showMessage(msg){
+ document.getElementById("message").textContent = msg;
+}
+
+function field(obj, names){
+ for(const n of names){
+  if(obj && obj[n] !== undefined && obj[n] !== null && obj[n] !== ""){
+   return obj[n];
+  }
+ }
+ return "";
+}
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+async function loadStock(){
+ showMessage("Loading stock...");
+ const {data:inv,error:invError} = await db
+  .from("inventory_units").select("*")
+  .order("created_at",{ascending:false});
+
+ if(invError){
+  showMessage("Stock Error: " + invError.message);
+  document.getElementById("stockRows").innerHTML =
+   `<tr><td colspan="7">${safe(invError.message)}</td></tr>`;
+  return;
+ }
+
+ stockData = inv || [];
+
+ const {data:branches} = await db.from("branches").select("*");
+ branchMap = {};
+ (branches || []).forEach(b=>{
+  branchMap[b.id] = field(b,["name","branch_name","branch_code","code"]) || b.id;
+ });
+
+ const {data:models} = await db.from("product_models").select("*");
+ modelMap = {};
+ (models || []).forEach(m=>{
+  modelMap[m.id] = field(m,["model_name","name","model","title"]) || m.id;
+ });
+
+ document.getElementById("branchFilter").innerHTML =
+  '<option value="">All Branches</option>';
+
+ (branches || []).forEach(b=>{
+  const name = field(b,["name","branch_name","branch_code","code"]) || b.id;
+  document.getElementById("branchFilter").innerHTML +=
+   `<option value="${safe(b.id)}">${safe(name)}</option>`;
+ });
+
+ showMessage("Stock loaded successfully.");
+ renderStock();
+}
+
+function renderStock(){
+ const branch = document.getElementById("branchFilter").value;
+ const status = document.getElementById("statusFilter").value;
+ const search = document.getElementById("search").value.toLowerCase();
+
+ const filtered = stockData.filter(x=>{
+  const model = modelMap[x.product_model_id] || x.product_model_id || "";
+  const text = [
+   x.imei1,x.imei2,x.serial_number,x.color,model
+  ].join(" ").toLowerCase();
+
+  return (!branch || x.branch_id === branch) &&
+         (!status || x.status === status) &&
+         (!search || text.includes(search));
+ });
+
+ document.getElementById("total").textContent = filtered.length;
+ document.getElementById("available").textContent =
+  filtered.filter(x=>x.status==="IN_STOCK").length;
+ document.getElementById("sold").textContent =
+  filtered.filter(x=>x.status==="SOLD").length;
+ document.getElementById("repair").textContent =
+  filtered.filter(x=>x.status==="UNDER_REPAIR").length;
+
+ const rows = filtered.map(x=>{
+  const branchName = branchMap[x.branch_id] || x.branch_id || "-";
+  const model = modelMap[x.product_model_id] || x.product_model_id || "Not linked";
+
+  return `<tr>
+   <td>${safe(branchName)}</td>
+   <td>${safe(model)}</td>
+   <td>${safe(x.imei1 || "-")}</td>
+   <td>${safe(x.imei2 || "-")}</td>
+   <td>${safe(x.color || "-")}</td>
+   <td>₹${Number(x.purchase_cost || 0).toLocaleString("en-IN")}</td>
+   <td class="status ${safe(x.status)}">${safe(x.status)}</td>
+  </tr>`;
+ }).join("");
+
+ document.getElementById("stockRows").innerHTML =
+  rows || '<tr><td colspan="7">No stock records found.</td></tr>';
+}
+
+async function start(){
+ const {data:{user},error} = await db.auth.getUser();
+ if(error || !user){
+  showMessage("Login required. Please login again.");
+  return;
+ }
+
+ await loadStock();
+}
+
+document.getElementById("branchFilter").addEventListener("change",renderStock);
+document.getElementById("statusFilter").addEventListener("change",renderStock);
+document.getElementById("search").addEventListener("input",renderStock);
+
+start();
+</script>
+</body>
+</html>
