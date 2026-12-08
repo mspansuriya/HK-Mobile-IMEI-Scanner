@@ -1,0 +1,539 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK Mobile ERP - Payment Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f7f6;color:#183b36;font-family:Arial,sans-serif}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#073f38;color:white;padding:22px 15px;flex-shrink:0}
+.logo{font-size:25px;font-weight:bold;color:#e8c66a}
+.sub{font-size:11px;color:#d6e5df;margin:7px 0 25px}
+.nav a{display:block;padding:12px;margin:5px 0;color:#e4efeb;text-decoration:none;border-radius:8px;font-size:14px}
+.nav a.active,.nav a:hover{background:#17675a;color:#f3d47c}
+.main{flex:1;padding:25px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:25px}
+.muted{font-size:13px;color:#71847e;margin-top:7px}
+.panel{background:white;padding:20px;border-radius:13px;margin:20px 0;box-shadow:0 3px 14px #183b360c}
+.panel h3{margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.card{background:white;padding:17px;border-radius:12px;box-shadow:0 3px 14px #183b360c}
+.card small{color:#71847e}
+.num{font-size:21px;font-weight:bold;color:#0a5146;margin-top:10px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d7e2de;border-radius:8px;background:white;font-size:14px}
+label{font-size:13px;font-weight:bold;display:block;margin:13px 0 7px}
+button{padding:12px 18px;border:0;border-radius:8px;background:#0b6555;color:white;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.tab{background:#eaf2ef;color:#14584d}
+.tab.active{background:#0b6555;color:white}
+.info{background:#edf5f2;padding:13px;border-radius:8px;margin:14px 0;font-size:14px}
+.error{color:#b42318}
+.success{color:#18714f}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:600px;font-size:13px}
+th,td{padding:12px 8px;text-align:left;border-bottom:1px solid #edf1ef}
+th{color:#71847e}
+.hidden{display:none}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){
+.layout{display:block}
+.sidebar{width:100%;padding:14px}
+.nav{display:flex;overflow-x:auto;gap:4px}
+.nav a{white-space:nowrap}
+.main{padding:15px}
+.row{grid-template-columns:1fr}
+.cards{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+
+<body style="visibility:hidden">
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">HK MOBILE</div>
+<div class="sub">PREMIUM PHONES • PREMIUM SERVICE</div>
+<div class="nav">
+<a href="dashboard.html">▦ Dashboard</a>
+<a href="purchase.html">＋ Purchase</a>
+<a href="stock.html">▤ Stock Management</a>
+<a href="sales.html">▣ Sales / Billing</a>
+<a href="return.html">↩ Return Management</a>
+<a href="exchange.html">⇄ Exchange</a>
+<a class="active" href="payments.html">₹ Payment Management</a>
+<a href="#">⇢ Branch Transfer</a>
+<a href="#">🔧 Repair / Service</a>
+<a href="#">Reports & Profit</a>
+</div>
+</aside>
+
+<main class="main">
+<div class="top">
+<div>
+<h1>Payment Management</h1>
+<div class="muted">Customer Receipts & Supplier Payments</div>
+</div>
+<select id="branchFilter" style="width:auto;min-width:160px">
+<option value="ALL">All Branches</option>
+</select>
+</div>
+
+<div class="cards">
+<div class="card"><small>Customer Outstanding</small><div class="num" id="customerDue">—</div></div>
+<div class="card"><small>Supplier Outstanding</small><div class="num" id="supplierDue">—</div></div>
+<div class="card"><small>Today's Received</small><div class="num" id="receivedToday">—</div></div>
+<div class="card"><small>Today's Paid</small><div class="num" id="paidToday">—</div></div>
+</div>
+
+<section class="panel">
+<h3>New Payment Entry</h3>
+
+<div class="tabs">
+<button type="button" class="tab active" id="receiptTab" onclick="setMode('IN')">Customer Receipt</button>
+<button type="button" class="tab" id="supplierTab" onclick="setMode('OUT')">Supplier Payment</button>
+</div>
+
+<div class="row">
+<div>
+<label>Branch</label>
+<select id="entryBranch"></select>
+</div>
+<div>
+<label>Payment Date</label>
+<input type="date" id="paymentDate">
+</div>
+</div>
+
+<label id="partyLabel">Select Customer Bill</label>
+<select id="billSelect">
+<option value="">Loading records...</option>
+</select>
+
+<div class="info" id="balanceInfo">Select a bill to view outstanding.</div>
+
+<div class="row">
+<div>
+<label>Payment Amount (₹)</label>
+<input type="number" id="amount" min="0.01" step="0.01" placeholder="Enter amount">
+</div>
+<div>
+<label>Payment Method</label>
+<select id="method">
+<option value="CASH">CASH</option>
+<option value="UPI">UPI</option>
+<option value="BANK">BANK</option>
+</select>
+</div>
+</div>
+
+<label>Reference Number (Optional)</label>
+<input type="text" id="reference" placeholder="UPI transaction / bank reference">
+
+<label>Notes (Optional)</label>
+<textarea id="notes" rows="2" placeholder="Payment notes"></textarea>
+
+<div style="margin-top:18px">
+<button id="saveBtn" onclick="savePayment()">Save Payment</button>
+</div>
+<div id="message" class="muted"></div>
+</section>
+
+<section class="panel">
+<h3>Payment History</h3>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Party / Bill</th>
+<th>Branch</th>
+<th>Method</th>
+<th>Amount</th>
+</tr>
+</thead>
+<tbody id="history">
+<tr><td colspan="6">Loading...</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<div class="muted" id="lastUpdated"></div>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+let branches=[];
+let sales=[];
+let purchases=[];
+let payments=[];
+let mode="IN";
+let busy=false;
+
+const $=id=>document.getElementById(id);
+
+function money(n){
+ return "₹ "+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function todayKey(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+async function checkLogin(){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session){
+  location.replace("erp.html");
+  return false;
+ }
+
+ currentUser=data.session.user;
+
+ const {data:user,error:userError}=await db.from("users")
+  .select("role,is_active")
+  .eq("auth_user_id",currentUser.id)
+  .single();
+
+ if(userError||!user||!user.is_active||user.role!=="OWNER"){
+  await db.auth.signOut();
+  location.replace("erp.html");
+  return false;
+ }
+ return true;
+}
+
+async function loadBranches(){
+ const {data,error}=await db.from("branches")
+  .select("id,code,name")
+  .eq("is_active",true);
+
+ if(error)throw error;
+ branches=data||[];
+
+ $("branchFilter").innerHTML=
+  '<option value="ALL">All Branches</option>'+
+  branches.map(b=>`<option value="${esc(b.code)}">${esc(b.name)}</option>`).join("");
+
+ $("entryBranch").innerHTML=
+  branches.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
+}
+
+async function loadRecords(){
+ const [s,p,pay]=await Promise.all([
+  db.from("sales")
+   .select("id,bill_no,branch_id,customer_name,customer_phone,grand_total,paid_amount,balance_amount,bill_date")
+   .order("created_at",{ascending:false})
+   .limit(1000),
+
+  db.from("purchases")
+   .select("id,purchase_no,branch_id,supplier_name,supplier_phone,total_amount,paid_amount,balance_amount,purchase_date")
+   .order("created_at",{ascending:false})
+   .limit(1000),
+
+  db.from("payments")
+   .select("id,sale_id,purchase_id,branch_id,direction,amount,method,reference_no,paid_at")
+   .order("paid_at",{ascending:false})
+   .limit(200)
+ ]);
+
+ if(s.error)throw s.error;
+ if(p.error)throw p.error;
+ if(pay.error)throw pay.error;
+
+ sales=s.data||[];
+ purchases=p.data||[];
+ payments=pay.data||[];
+}
+
+function getSelectedBranchCode(){
+ return $("branchFilter").value;
+}
+
+function branchMatches(row,code){
+ if(code==="ALL")return true;
+ const b=branches.find(x=>x.id===row.branch_id);
+ return b&&b.code===code;
+}
+
+function refreshSummary(){
+ const code=getSelectedBranchCode();
+
+ const s=sales.filter(x=>branchMatches(x,code));
+ const p=purchases.filter(x=>branchMatches(x,code));
+ const pay=payments.filter(x=>branchMatches(x,code));
+
+ const sum=(rows,key)=>rows.reduce((a,x)=>a+Number(x[key]||0),0);
+
+ $("customerDue").textContent=money(sum(s,"balance_amount"));
+ $("supplierDue").textContent=money(sum(p,"balance_amount"));
+
+ const today=todayKey();
+ const todayPay=pay.filter(x=>
+  x.paid_at&&x.paid_at.slice(0,10)===today
+ );
+
+ $("receivedToday").textContent=money(sum(
+  todayPay.filter(x=>x.direction==="IN"),"amount"
+ ));
+
+ $("paidToday").textContent=money(sum(
+  todayPay.filter(x=>x.direction==="OUT"),"amount"
+ ));
+}
+
+function updateBillOptions(){
+ const branchId=$("entryBranch").value;
+
+ if(mode==="IN"){
+  $("partyLabel").textContent="Select Customer Bill";
+
+  const rows=sales.filter(s=>
+   s.branch_id===branchId&&Number(s.balance_amount)>0
+  );
+
+  $("billSelect").innerHTML=
+   '<option value="">Select Customer Bill</option>'+
+   rows.map(s=>`
+    <option value="${s.id}">
+     ${esc(s.bill_no)} — ${esc(s.customer_name)} — Due ${money(s.balance_amount)}
+    </option>
+   `).join("");
+
+ }else{
+  $("partyLabel").textContent="Select Supplier Purchase";
+
+  const rows=purchases.filter(p=>
+   p.branch_id===branchId&&Number(p.balance_amount)>0
+  );
+
+  $("billSelect").innerHTML=
+   '<option value="">Select Supplier Purchase</option>'+
+   rows.map(p=>`
+    <option value="${p.id}">
+     ${esc(p.purchase_no)} — ${esc(p.supplier_name)} — Due ${money(p.balance_amount)}
+    </option>
+   `).join("");
+ }
+
+ $("balanceInfo").textContent="Select a record to view outstanding.";
+ $("amount").value="";
+}
+
+function setMode(newMode){
+ mode=newMode;
+
+ $("receiptTab").classList.toggle("active",mode==="IN");
+ $("supplierTab").classList.toggle("active",mode==="OUT");
+
+ $("message").textContent="";
+ updateBillOptions();
+}
+
+function selectedRecord(){
+ const id=$("billSelect").value;
+ if(!id)return null;
+
+ return mode==="IN"
+  ?sales.find(s=>s.id===id)
+  :purchases.find(p=>p.id===id);
+}
+
+$("billSelect").addEventListener("change",()=>{
+ const row=selectedRecord();
+ if(!row){
+  $("balanceInfo").textContent="Select a record to view outstanding.";
+  return;
+ }
+
+ const balance=Number(row.balance_amount||0);
+ const party=mode==="IN"?row.customer_name:row.supplier_name;
+
+ $("balanceInfo").innerHTML=
+  `<b>${esc(party)}</b><br>
+   Total: ${money(mode==="IN"?row.grand_total:row.total_amount)}<br>
+   Paid: ${money(row.paid_amount)}<br>
+   <b>Outstanding: ${money(balance)}</b>`;
+
+ $("amount").value=balance>0?balance:"";
+ $("amount").max=balance;
+});
+
+$("entryBranch").addEventListener("change",updateBillOptions);
+
+async function savePayment(){
+ if(busy)return;
+
+ const row=selectedRecord();
+ const amount=Number($("amount").value);
+ const branchId=$("entryBranch").value;
+ const method=$("method").value;
+ const date=$("paymentDate").value;
+ const balance=Number(row?.balance_amount||0);
+
+ if(!row){
+  showMessage("Please select a bill or purchase.","error");
+  return;
+ }
+
+ if(!date){
+  showMessage("Please select payment date.","error");
+  return;
+ }
+
+ if(!Number.isFinite(amount)||amount<=0){
+  showMessage("Enter a valid payment amount.","error");
+  return;
+ }
+
+ if(amount>balance+0.000001){
+  showMessage("Payment cannot exceed outstanding balance.","error");
+  return;
+ }
+
+ if(row.branch_id!==branchId){
+  showMessage("Selected record does not belong to this branch.","error");
+  return;
+ }
+
+ if(!currentUser){
+  showMessage("Login session expired. Please login again.","error");
+  return;
+ }
+
+ const dateValue=new Date(date+"T12:00:00").toISOString();
+
+ const payload={
+  sale_id:mode==="IN"?row.id:null,
+  purchase_id:mode==="OUT"?row.id:null,
+  branch_id:branchId,
+  direction:mode,
+  amount:amount,
+  method:method,
+  reference_no:$("reference").value.trim()||null,
+  paid_at:dateValue,
+  created_by:currentUser.id
+ };
+
+ busy=true;
+ $("saveBtn").disabled=true;
+ $("saveBtn").textContent="Saving...";
+
+ try{
+  const {data,error}=await db.from("payments")
+   .insert(payload)
+   .select("id")
+   .single();
+
+  if(error)throw error;
+
+  showMessage(
+   "Payment saved successfully. Outstanding will update automatically.",
+   "success"
+  );
+
+  $("amount").value="";
+  $("reference").value="";
+  $("notes").value="";
+
+  await reloadPageData();
+
+ }catch(error){
+  console.error("Payment Save Error:",error);
+  showMessage("Payment Error: "+error.message,"error");
+ }finally{
+  busy=false;
+  $("saveBtn").disabled=false;
+  $("saveBtn").textContent="Save Payment";
+ }
+}
+
+function showMessage(message,type){
+ $("message").textContent=message;
+ $("message").className=type==="error"?"error":"success";
+}
+
+function renderHistory(){
+ const rows=payments.slice(0,200).map(p=>{
+  const branch=branches.find(b=>b.id===p.branch_id);
+  let party="";
+
+  if(p.sale_id){
+   const sale=sales.find(s=>s.id===p.sale_id);
+   party=sale?sale.bill_no+" / "+sale.customer_name:"Customer Bill";
+  }else if(p.purchase_id){
+   const purchase=purchases.find(x=>x.id===p.purchase_id);
+   party=purchase?purchase.purchase_no+" / "+purchase.supplier_name:"Supplier Purchase";
+  }
+
+  return `<tr>
+   <td>${p.paid_at?new Date(p.paid_at).toLocaleString("en-IN"):"—"}</td>
+   <td>${p.direction==="IN"?"Customer Receipt":"Supplier Payment"}</td>
+   <td>${esc(party)}</td>
+   <td>${esc(branch?.name||"—")}</td>
+   <td>${esc(p.method)}</td>
+   <td>${money(p.amount)}</td>
+  </tr>`;
+ }).join("");
+
+ $("history").innerHTML=rows||
+  '<tr><td colspan="6">No payment history found</td></tr>';
+}
+
+async function reloadPageData(){
+ await loadRecords();
+ refreshSummary();
+ updateBillOptions();
+ renderHistory();
+
+ $("lastUpdated").textContent=
+  "Last Updated: "+new Date().toLocaleString("en-IN");
+}
+
+async function start(){
+ try{
+  const ok=await checkLogin();
+  if(!ok)return;
+
+  $("paymentDate").value=todayKey();
+  await loadBranches();
+  await reloadPageData();
+
+  $("branchFilter").addEventListener("change",()=>{
+   refreshSummary();
+   renderHistory();
+  });
+
+  document.body.style.visibility="visible";
+
+ }catch(error){
+  console.error(error);
+  document.body.style.visibility="visible";
+  $("lastUpdated").textContent="Error: "+error.message;
+  $("lastUpdated").className="error";
+ }
+}
+
+start();
+</script>
+</body>
+</html>
