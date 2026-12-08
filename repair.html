@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK Mobile - Repair / Service</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#073f38;color:#fff;padding:17px 20px}header h2{margin:0;color:#f3d47c}header div{font-size:13px;margin-top:5px}
+main{max-width:1200px;margin:20px auto;padding:0 14px}.card{background:#fff;border-radius:13px;padding:18px;margin-bottom:16px;box-shadow:0 2px 12px #0000000b}
+h3{margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-weight:bold;font-size:13px;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ccd5d1;border-radius:8px;font-size:14px;background:white}
+textarea{resize:vertical}button{border:0;border-radius:8px;padding:11px 15px;background:#0b6555;color:#fff;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#475467}.small{font-size:12px;color:#667085}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#message{display:none;padding:12px;border-radius:8px;margin:10px 0}.success{display:block!important;background:#dcfce7;color:#166534}.error{display:block!important;background:#fee2e2;color:#991b1b}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:10px;border-bottom:1px solid #edf0f2;text-align:left;font-size:13px}th{background:#f8fafc;white-space:nowrap}
+.status{font-weight:bold}.toolbar{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+@media(max-width:650px){.grid,.toolbar{grid-template-columns:1fr}main{padding:0 10px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><h2>HK MOBILE</h2><div>REPAIR & SERVICE MANAGEMENT</div></header>
+<main>
+  <div class="card">
+    <h3>1. New Repair Job Card</h3>
+    <div class="grid">
+      <div><label>Branch *</label><select id="branch"></select></div>
+      <div><label>Link to Shop Inventory (Optional)</label><select id="inventory"><option value="">Outside Customer Device / No Inventory Link</option></select><div class="small">Only available IN_STOCK devices from selected branch appear here.</div></div>
+      <div><label>Customer Name *</label><input id="customerName" placeholder="Customer full name"></div>
+      <div><label>Mobile Number *</label><input id="customerPhone" inputmode="numeric" maxlength="15" placeholder="Customer phone"></div>
+      <div><label>Device Brand</label><input id="brand" placeholder="Apple / Samsung / Vivo"></div>
+      <div><label>Device Model</label><input id="model" placeholder="iPhone 15 Pro"></div>
+      <div><label>IMEI 1</label><input id="imei1" inputmode="numeric" maxlength="20"></div>
+      <div><label>IMEI 2</label><input id="imei2" inputmode="numeric" maxlength="20"></div>
+      <div><label>Device Condition</label><input id="condition" placeholder="Screen crack / body condition / accessories"></div>
+      <div><label>Technician</label><input id="technician" placeholder="Technician name"></div>
+      <div><label>Estimated Repair Cost (₹)</label><input id="estimate" type="number" min="0" step="0.01" value="0"></div>
+      <div><label>Advance Received (₹)</label><input id="advance" type="number" min="0" step="0.01" value="0"></div>
+      <div><label>Expected Delivery</label><input id="expected" type="date"></div>
+      <div><label>Complaint / Problem *</label><input id="complaint" placeholder="Describe customer complaint"></div>
+    </div>
+    <label>Notes</label><textarea id="notes" rows="2" placeholder="Password/lock details only with customer consent, accessories received, observations..."></textarea>
+    <div class="actions"><button id="saveBtn" onclick="saveRepair()">CREATE JOB CARD</button><button class="secondary" onclick="clearForm()">CLEAR FORM</button></div>
+    <div id="message"></div>
+  </div>
+
+  <div class="card">
+    <h3>2. Repair Job Register</h3>
+    <div class="toolbar">
+      <input id="search" placeholder="Search Job No / IMEI / Customer / Phone" oninput="renderJobs()">
+      <select id="statusFilter" onchange="renderJobs()">
+        <option value="">All Status</option><option value="RECEIVED">Received</option><option value="IN_PROGRESS">In Progress</option><option value="WAITING_PARTS">Waiting for Parts</option><option value="COMPLETED">Completed</option><option value="DELIVERED">Delivered</option><option value="CANCELLED">Cancelled</option>
+      </select>
+      <button class="secondary" onclick="loadJobs()">↻ Refresh</button>
+    </div>
+    <div class="small" id="jobCount" style="margin:10px 0">Loading...</div>
+    <div class="table-wrap"><table><thead><tr><th>Job No</th><th>Date</th><th>Customer</th><th>Device / IMEI</th><th>Branch</th><th>Status</th><th>Estimate</th><th>Final</th><th>Advance</th><th>Balance</th><th>Update</th></tr></thead><tbody id="jobs"><tr><td colspan="11">Loading...</td></tr></tbody></table></div>
+  </div>
+</main>
+<script>
+const SUPABASE_URL="https://getcbqzmvdibvcgjaaxb.supabase.co";
+const SUPABASE_KEY="sb_publishable_B5L79d_Sj6jU5jbyZzrTkg_I5cdODYe";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null, branches=[], inventory=[], jobs=[];
+const $=id=>document.getElementById(id);
+const money=v=>"₹ "+Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+function msg(t,type="success"){$("message").className=type;$("message").textContent=t;$("message").style.display="block"}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function init(){
+ try{
+  const {data:{session},error}=await db.auth.getSession();if(error)throw error;
+  if(!session){location.replace("erp.html");return}
+  const {data:user,error:ue}=await db.from("users").select("id,role,is_active").eq("auth_user_id",session.user.id).single();
+  if(ue)throw ue;if(!user||user.role!=="OWNER"||!user.is_active)throw new Error("Owner access required");
+  currentUser=user;
+  const {data:b,error:be}=await db.from("branches").select("id,code,name,is_active").eq("is_active",true).order("code");
+  if(be)throw be;branches=b||[];
+  $("branch").innerHTML=branches.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+  $("branch").addEventListener("change",loadInventory);
+  await loadInventory();await loadJobs();
+ }catch(e){msg(e.message,"error")}
+}
+async function loadInventory(){
+ const branchId=$("branch").value;
+ $("inventory").innerHTML='<option value="">Outside Customer Device / No Inventory Link</option>';
+ if(!branchId)return;
+ const {data,error}=await db.from("inventory_units").select("id,imei1,imei2,serial_number,color,product_models(brand,model_name,variant)").eq("branch_id",branchId).eq("status","IN_STOCK").order("created_at",{ascending:false});
+ if(error){msg("Inventory load: "+error.message,"error");return}
+ inventory=data||[];
+ inventory.forEach(x=>{const m=x.product_models||{};const opt=document.createElement("option");opt.value=x.id;opt.textContent=[m.brand,m.model_name,m.variant,x.imei1].filter(Boolean).join(" | ");$("inventory").appendChild(opt)});
+ $("inventory").onchange=()=>{
+  const x=inventory.find(z=>z.id===$("inventory").value);if(!x)return;
+  const m=x.product_models||{};$("brand").value=m.brand||"";$("model").value=[m.model_name,m.variant].filter(Boolean).join(" ");
+  $("imei1").value=x.imei1||"";$("imei2").value=x.imei2||"";
+ };
+}
+async function saveRepair(){
+ const btn=$("saveBtn");btn.disabled=true;btn.textContent="SAVING...";
+ try{
+  const payload={
+   p_branch_id:$("branch").value,
+   p_inventory_unit_id:$("inventory").value||null,
+   p_customer_name:$("customerName").value.trim(),
+   p_customer_phone:$("customerPhone").value.trim(),
+   p_device_brand:$("brand").value.trim(),
+   p_device_model:$("model").value.trim(),
+   p_imei1:$("imei1").value.trim(),
+   p_imei2:$("imei2").value.trim(),
+   p_complaint:$("complaint").value.trim(),
+   p_device_condition:$("condition").value.trim(),
+   p_technician_name:$("technician").value.trim(),
+   p_estimated_cost:Number($("estimate").value||0),
+   p_advance_paid:Number($("advance").value||0),
+   p_expected_delivery:$("expected").value||null,
+   p_notes:$("notes").value.trim()
+  };
+  if(!payload.p_branch_id||!payload.p_customer_name||!payload.p_customer_phone||!payload.p_complaint)throw new Error("Branch, customer name, phone and complaint are required.");
+  if(!/^[0-9+\-\s]{8,15}$/.test(payload.p_customer_phone))throw new Error("Enter a valid customer phone number.");
+  if(payload.p_estimated_cost<0||payload.p_advance_paid<0)throw new Error("Amount cannot be negative.");
+  if(payload.p_advance_paid>payload.p_estimated_cost)throw new Error("Advance cannot exceed estimated cost.");
+  const {data,error}=await db.rpc("create_repair_job",payload);if(error)throw error;
+  msg("Job Card Created: "+data,"success");clearForm(false);await loadInventory();await loadJobs();
+ }catch(e){msg(e.message,"error")}
+ finally{btn.disabled=false;btn.textContent="CREATE JOB CARD"}
+}
+function clearForm(hide=true){
+ ["customerName","customerPhone","brand","model","imei1","imei2","condition","technician","complaint","notes","expected"].forEach(id=>$(id).value="");
+ $("estimate").value="0";$("advance").value="0";$("inventory").value="";
+ if(hide){$("message").style.display="none"}
+}
+async function loadJobs(){
+ $("jobs").innerHTML='<tr><td colspan="11">Loading...</td></tr>';
+ const {data,error}=await db.from("repair_jobs").select("id,repair_no,branch_id,inventory_unit_id,customer_name,customer_phone,device_brand,device_model,imei1,imei2,status,estimated_cost,final_cost,advance_paid,received_at,technician_name,expected_delivery,notes").order("created_at",{ascending:false}).limit(500);
+ if(error){$("jobs").innerHTML=`<tr><td colspan="11">${esc(error.message)}</td></tr>`;return}
+ jobs=data||[];renderJobs();
+}
+function renderJobs(){
+ const q=$("search").value.trim().toLowerCase(),st=$("statusFilter").value;
+ const rows=jobs.filter(x=>{
+  const hay=[x.repair_no,x.customer_name,x.customer_phone,x.imei1,x.imei2,x.device_brand,x.device_model].join(" ").toLowerCase();
+  return hay.includes(q)&&(!st||x.status===st);
+ });
+ $("jobCount").textContent=`Showing ${rows.length} of ${jobs.length} jobs`;
+ $("jobs").innerHTML=rows.map(x=>{
+  const b=branches.find(y=>y.id===x.branch_id);
+  const balance=Math.max(0,Number(x.final_cost||x.estimated_cost||0)-Number(x.advance_paid||0));
+  return `<tr>
+   <td><b>${esc(x.repair_no)}</b></td><td>${new Date(x.received_at).toLocaleDateString("en-IN")}</td>
+   <td>${esc(x.customer_name)}<div class="small">${esc(x.customer_phone)}</div></td>
+   <td>${esc([x.device_brand,x.device_model].filter(Boolean).join(" "))}<div class="small">${esc(x.imei1||x.imei2||"-")}</div></td>
+   <td>${esc(b?.code||"-")}</td><td class="status">${esc(x.status.replaceAll("_"," "))}</td>
+   <td>${money(x.estimated_cost)}</td><td>${money(x.final_cost)}</td><td>${money(x.advance_paid)}</td><td>${money(balance)}</td>
+   <td><button class="secondary" onclick="editJob('${x.id}')">Update</button></td></tr>`;
+ }).join("")||'<tr><td colspan="11">No repair jobs found.</td></tr>';
+}
+async function editJob(id){
+ const x=jobs.find(y=>y.id===id);if(!x)return;
+ const status=prompt("Enter status: RECEIVED, IN_PROGRESS, WAITING_PARTS, COMPLETED, DELIVERED, CANCELLED",x.status);
+ if(status===null)return;
+ const normalized=status.trim().toUpperCase();
+ const allowed=["RECEIVED","IN_PROGRESS","WAITING_PARTS","COMPLETED","DELIVERED","CANCELLED"];
+ if(!allowed.includes(normalized)){alert("Invalid status");return}
+ const tech=prompt("Technician name",x.technician_name||"");if(tech===null)return;
+ const finalCost=prompt("Final repair cost (₹)",String(x.final_cost||x.estimated_cost||0));if(finalCost===null)return;
+ const expected=prompt("Expected delivery date (YYYY-MM-DD; blank = none)",x.expected_delivery||"");if(expected===null)return;
+ const notes=prompt("Notes",x.notes||"");if(notes===null)return;
+ const {error}=await db.rpc("update_repair_job",{p_repair_id:id,p_status:normalized,p_technician_name:tech,p_final_cost:Number(finalCost||0),p_expected_delivery:expected||null,p_notes:notes});
+ if(error){msg(error.message,"error");return}
+ msg("Repair job updated.","success");await loadJobs();await loadInventory();
+}
+init();
+</script>
+</body>
+</html>
