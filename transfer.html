@@ -36,9 +36,27 @@ table{width:100%;border-collapse:collapse}
 td,th{padding:10px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
 @media(max-width:600px){.row{grid-template-columns:1fr}}
 </style>
+
+<style id="hk-dashboard-return-style">
+.hk-dashboard-return{
+  position:fixed;right:18px;bottom:18px;z-index:99999;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:13px 18px;border-radius:999px;
+  background:#073f38;color:#fff;text-decoration:none;
+  font:700 14px Arial,sans-serif;
+  box-shadow:0 5px 18px rgba(0,0,0,.24);
+  border:2px solid #e8c66a;
+}
+.hk-dashboard-return:hover{background:#17675a;color:#f3d47c}
+@media(max-width:600px){
+  .hk-dashboard-return{right:12px;bottom:12px;padding:12px 15px;font-size:13px}
+}
+</style>
+
 </head>
 
 <body>
+<a class="hk-dashboard-return" href="dashboard.html" aria-label="Return to Owner Dashboard">← Dashboard</a>
 <header>
   <h2>HK MOBILE</h2>
   <div>Branch Stock Transfer</div>
